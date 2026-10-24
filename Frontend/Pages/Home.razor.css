@@ -39,10 +39,11 @@
 	overflow-y: auto;
 	font-size: 12px;
 	font-family: monospace;
-}
-.message-item {
-	padding: 2px 0;
-	color: #666;
-	&.success { color: #4caf50; }
-	&.error { color: #f44336; }
+
+	div {
+		padding: 2px 0;
+		color: #666;
+		&.success { color: #4caf50; }
+		&.error { color: #f44336; }
+	}
 }

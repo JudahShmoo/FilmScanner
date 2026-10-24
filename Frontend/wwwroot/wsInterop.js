@@ -11,17 +11,17 @@
         }
         const ws = new WebSocket(wsUrl);
 
-        ws.onopen = () => dotNetObj.invokeMethodAsync("OnOpen");
-        ws.onclose = () => dotNetObj.invokeMethodAsync("OnClose");
-        ws.onerror = () => dotNetObj.invokeMethodAsync("OnError");
+        ws.onopen = () => dotNetObj.invokeMethodAsync("CallOnOpen");
+        ws.onclose = () => dotNetObj.invokeMethodAsync("CallOnClose");
+        ws.onerror = () => dotNetObj.invokeMethodAsync("CallOnError");
 
         ws.onmessage = (event) => {
             if (typeof event.data === "string") {
-                dotNetObj.invokeMethodAsync("OnMessageString", event.data);
+                dotNetObj.invokeMethodAsync("CallOnMessageString", event.data);
             } else {
                 event.data.arrayBuffer().then(buffer => {
                     const bytes = new Uint8Array(buffer);
-                    dotNetObj.invokeMethodAsync("OnMessageBytes", bytes);
+                    dotNetObj.invokeMethodAsync("CallOnMessageBytes", bytes);
                 });
             }
         };

@@ -75,13 +75,31 @@
 	<div class="image-container">
 		<img id="image" />
 	</div>
-	<div class="messages" id="messages"></div>
+	<div class="messages" id="messages">
+		@foreach (string message in messages)
+		{
+			<div class="@(message.Contains("Error") ? "error" : "success")">@message</div>
+		}
+    </div>
 </div>
 
 @code {
+    private List<string> messages = [];
+
     [Inject] private WebsocketManager WS { get; set; } = default!;
-	protected override void OnInitialized()
-	{
-		WS.Send("InitFrontend");
+	[Inject] private IJSRuntime JS { get; set; } = default!;
+    protected override void OnInitialized()
+    {
+        WS.OnMessageString += (message) =>
+        {
+            Console.WriteLine($"Received message: {message}");
+            InvokeAsync(() =>
+            {
+                messages.Add(message);
+                StateHasChanged();
+                JS.InvokeVoidAsync("scrollToBottom", "#messages");
+            });
+        };
+        WS.Send("InitFrontend");
 	}
 }

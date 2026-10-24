@@ -7,6 +7,11 @@ public class WebsocketManager(IJSRuntime js)
 	private readonly Queue<string> messageQueue = [];
 	private readonly IJSRuntime js = js;
 	private DotNetObjectReference<WebsocketManager>? objRef;
+	public event Action<string>? OnMessageString;
+	public event Action<byte[]>? OnMessageBytes;
+	public event Action? OnOpen;
+	public event Action? OnClose;
+	public event Action? OnError;
 
 	public void Initialize()
 	{
@@ -15,34 +20,32 @@ public class WebsocketManager(IJSRuntime js)
 	}
 
 	[JSInvokable]
-	public async void OnOpen()
+	public async void CallOnOpen()
 	{
 		ready = true;
 		while (messageQueue.Count > 0)
 			await js.InvokeVoidAsync("wsInterop.send", messageQueue.Dequeue());
+		OnOpen?.Invoke();
 	}
 
 	[JSInvokable]
-	public void OnClose()
+	public void CallOnClose()
 	{
 		ready = false;
+		OnClose?.Invoke();
 	}
 
 	[JSInvokable]
-	public void OnError() { }
+	public void CallOnError() => OnError?.Invoke();
+
 
 	[JSInvokable]
-	public void OnMessageString(string msg)
-	{
-		if (msg.Contains(':'))
-		{
-			var parts = msg.Split(':', 2);
-			ConfigManager.UpdateSettingFromBackend(parts[0], parts[1]);
-		}
-	}
+	public void CallOnMessageString(string msg) =>
+		OnMessageString?.Invoke(msg);
 
 	[JSInvokable]
-	public void OnMessageBytes(byte[] bytes) { }
+	public void CallOnMessageBytes(byte[] bytes) =>
+		OnMessageBytes?.Invoke(bytes);
 
 	public async void Send(string msg)
 	{

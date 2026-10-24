@@ -2,7 +2,11 @@
 public static class ConfigManager
 {
 	private static WebsocketManager? WS { get; set; }
-	public static void Initialize(WebsocketManager ws) => WS = ws;
+	public static void Initialize(WebsocketManager ws)
+	{
+		WS = ws;
+		WS.OnMessageString += OnMessageReceived;
+	}
 	private static readonly Dictionary<string, Action<object>> _settingHandlers = [];
 	public static Action<T> RegisterSetting<T>(string key, Action<T> onSettingChanged)
 	{
@@ -12,8 +16,13 @@ public static class ConfigManager
 			WS?.Send($"{key}:{value}");
 		};
 	}
-	public static void UpdateSettingFromBackend(string key, object value)
+	private static void OnMessageReceived(string msg)
 	{
-		if (_settingHandlers.TryGetValue(key, out var handler)) handler(value);
+		string[] parts = msg.Split(':', 2);
+		if (parts.Length != 2) return;
+		string key = parts[0];
+		string value = parts[1];
+		if (_settingHandlers.TryGetValue(key, out Action<object>? handler))
+			handler(value);
 	}
 }
