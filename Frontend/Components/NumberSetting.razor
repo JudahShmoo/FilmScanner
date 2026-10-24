@@ -1,6 +1,6 @@
 ﻿@inherits SettingBase<int>
 <div class="setting-row">
-    <label>@Name</label>
+    <label>@Name @(string.IsNullOrEmpty(Unit) ? "" : $" ({Unit})")</label>
     <input type="number"
            @bind="Value" />
 </div>

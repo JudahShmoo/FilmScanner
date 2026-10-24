@@ -6,6 +6,12 @@ WebAssemblyHostBuilder builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.RootComponents.Add<App>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
+builder.Services.AddSingleton<WebsocketManager>();
 builder.Services.AddScoped(sp => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
-await builder.Build().RunAsync();
+WebAssemblyHost host = builder.Build();
+WebsocketManager ws = host.Services.GetRequiredService<WebsocketManager>();
+ConfigManager.Initialize(ws);
+ws.Initialize();
+
+await host.RunAsync();

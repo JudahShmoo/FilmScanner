@@ -1,8 +1,15 @@
 ﻿window.wsInterop = {
-    connect: function (url, dotNetObj) {
-        const ws = new WebSocket(url);
-
-        ws.binaryType = "arraybuffer";
+    initialize: function (dotNetObj) {
+        const loc = window.location;
+        const protocol = loc.protocol === "https:" ? "wss" : "ws";
+        let wsUrl;
+        if (loc.hostname === "localhost") {
+            const port = protocol === "ws" ? "5135" : "7096"
+            wsUrl = `${protocol}://localhost:${port}/ws`;
+        } else {
+            wsUrl = `${protocol}://${loc.hostname}:${loc.port}/ws`;
+        }
+        const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => dotNetObj.invokeMethodAsync("OnOpen");
         ws.onclose = () => dotNetObj.invokeMethodAsync("OnClose");
@@ -19,12 +26,6 @@
             }
         };
 
-        window._ws = ws;
-    },
-
-    send: function (msg) {
-        if (window._ws && window._ws.readyState === WebSocket.OPEN) {
-            window._ws.send(msg);
-        }
+        window.wsInterop.send = (msg) => ws.send(msg);
     }
 };

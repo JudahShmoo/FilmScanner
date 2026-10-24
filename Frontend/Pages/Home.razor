@@ -4,15 +4,71 @@
 
 <div class="sidebar">
     <SettingsGroup Name="Basic Scan Settings">
-
-        <SelectSetting Name="Film Type"
-                       Options="@(new[] { "Super8", "Regular8" })" />
-
+        <SelectSetting Name="Film Type" Options="@(new[] { "Super8", "Regular8" })" />
+        <TextSetting Name="Base Folder" Placeholder="/path/to/folder"/>
+        <NumberSetting Name="Current Frame"/>
         <CheckboxSetting Name="Auto Stop">
-            <SelectSetting Name="Auto Stop Mode"
-                           Options="@(new[] { "NoFilmLeft", "ZeroFramesLeft" })"/>
+            <SelectSetting Name="Auto Stop Mode" Options="@(new[] { "NoFilmLeft", "ZeroFramesLeft" })"/>
         </CheckboxSetting>
-
+        <SelectSetting Name="Camera Resolution" Options="@(new[] { "640x480", "800x600", "1024x768" })"/>
+        <SelectSetting Name="File Type" Options="@(new[] { "JPEG", "PNG", "DNG" })"/>
+        <CheckboxSetting Name="Negative Capture"/>
+    </SettingsGroup>
+    <SettingsGroup Name="Exposure & White Balance">
+        <CheckboxSetting Name="Auto Exposure">
+            <NumberSetting Name="Manual Exposure Time" Unit="μs" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Auto White Balance">
+            <NumberSetting Name="Manual Red Gain" />
+            <NumberSetting Name="Manual Blue Gain" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Wait For Exposure And White Balance" />
+        <NumberSetting Name="Match Margin" Unit="%" />
+    </SettingsGroup>
+    <SettingsGroup Name="Frame Detection & Positioning">
+        <CheckboxSetting Name="Auto Frame Steps">
+            <NumberSetting Name="Steps Per Frame" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Auto PT Level">
+            <NumberSetting Name="PT Level" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Manual UV LED" />
+        <CheckboxSetting Name="Auto Fine Tune">
+            <NumberSetting Name="Frame Fine Tune" />
+        </CheckboxSetting>
+        <NumberSetting Name="Extra Steps" />
+        <CheckboxSetting Name="Frame V Center">
+            <NumberSetting Name="Frame V Center Offset" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Bad Frame Detection">
+            <NumberSetting Name="Misalignment Tolerance" />
+        </CheckboxSetting>
+        <NumberSetting Name="Capstan Diameter" Unit="μm" />
+    </SettingsGroup>
+    <SettingsGroup Name="Scan Movement & Stabilization">
+        <NumberSetting Name="Scan Speed" />
+        <NumberSetting Name="Stabilization Delay" Unit="ms" />
+        <NumberSetting Name="Rewind Or Fast Forward Speed" />
+    </SettingsGroup>
+    <SettingsGroup Name="Image Appearance & Camera">
+        <NumberSetting Name="Brightness" />
+        <NumberSetting Name="Contrast" />
+        <NumberSetting Name="Saturation" />
+        <NumberSetting Name="Analog Gain" />
+        <NumberSetting Name="Exposure Compensation" />
+        <NumberSetting Name="Sharpness" />
+        <CheckboxSetting Name="Real Time Display" />
+        <CheckboxSetting Name="Real Time Zoom">
+            <NumberSetting Name="Zoom Level" />
+        </CheckboxSetting>
+        <CheckboxSetting Name="Focus Peaking" />
+        <NumberSetting Name="Focus X" />
+        <NumberSetting Name="Focus Y" />
+    </SettingsGroup>
+    <SettingsGroup Name="Preview & Display">
+        <NumberSetting Name="Preview Update Frequency" />
+        <NumberSetting Name="UV Brightness" />
+        <CheckboxSetting Name="Plotter Enabled" />
     </SettingsGroup>
 </div>
 <div class="center-content">
@@ -21,3 +77,11 @@
 	</div>
 	<div class="messages" id="messages"></div>
 </div>
+
+@code {
+    [Inject] private WebsocketManager WS { get; set; } = default!;
+	protected override void OnInitialized()
+	{
+		WS.Send("InitFrontend");
+	}
+}
