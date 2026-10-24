@@ -1,0 +1,23 @@
+﻿@page "/"
+
+<PageTitle>Scan8</PageTitle>
+
+<div class="sidebar">
+    <SettingsGroup Name="Basic Scan Settings">
+
+        <SelectSetting Name="Film Type"
+                       Options="@(new[] { "Super8", "Regular8" })" />
+
+        <CheckboxSetting Name="Auto Stop">
+            <SelectSetting Name="Auto Stop Mode"
+                           Options="@(new[] { "NoFilmLeft", "ZeroFramesLeft" })"/>
+        </CheckboxSetting>
+
+    </SettingsGroup>
+</div>
+<div class="center-content">
+	<div class="image-container">
+		<img id="image" />
+	</div>
+	<div class="messages" id="messages"></div>
+</div>

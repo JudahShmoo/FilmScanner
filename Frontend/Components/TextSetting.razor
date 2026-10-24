@@ -1,0 +1,8 @@
+﻿@inherits SettingBase<string>
+<div class="setting-row">
+    <label>@Name</label>
+    <input type="text"
+           placeholder="@Placeholder"
+           @bind="Value"
+           @bind:event="onblur" />
+</div>

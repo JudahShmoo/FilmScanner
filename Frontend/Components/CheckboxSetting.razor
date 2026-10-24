@@ -1,0 +1,11 @@
+﻿@inherits SettingBase<bool>
+<div class="setting-row">
+    <label>@Name</label>
+    <input type="checkbox"
+           @bind="Value"/>
+</div>
+
+@if (!IsHidden)
+{
+    @ChildContent
+}
