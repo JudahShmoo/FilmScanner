@@ -1,5 +1,4 @@
 h3 {
-	margin-top: 15px;
 	margin-bottom: 10px;
 	font-size: 14px;
 	color: #333;
@@ -8,5 +7,5 @@ h3 {
 	&:first-child { margin-top: 0; }
 }
 div {
-	margin-bottom: 12px;
+	margin-bottom: 40px;
 }

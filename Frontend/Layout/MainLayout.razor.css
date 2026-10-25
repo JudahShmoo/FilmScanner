@@ -3,8 +3,8 @@
 	padding: 5px 10px;
 	background-color: #555;
 	border-radius: 4px;
-	&.connected { background-color: #4caf50; }
-	&.disconnected {
+	&.Connected { background-color: #4caf50; }
+	&.Disconnected {
 		background-color: #f44336;
 		cursor: pointer;
 	}

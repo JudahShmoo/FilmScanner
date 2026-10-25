@@ -101,27 +101,21 @@
         WS.OnMessageString += (message) =>
         {
             Console.WriteLine($"Received message: {message}");
-            InvokeAsync(() =>
-            {
-                if (message.Contains(":"))
-				{
-					var parts = message.Split(':', 2);
-                    messages.Add(new Message($"Updated {parts[0]} to {parts[1]}"));
-				}
-                else messages.Add(new Message(message));
-                StateHasChanged();
-                JS.InvokeVoidAsync("scrollToBottom", "#messages");
-            });
+            if (message.Contains(":"))
+			{
+				string[] parts = message.Split(':', 2);
+                messages.Add(new Message($"Updated {parts[0]} to {parts[1]}"));
+			}
+            else messages.Add(new Message(message));
+            StateHasChanged();
+            JS.InvokeVoidAsync("scrollToBottom", "#messages");
         };
 		WS.OnMessageBytes += (bytes) =>
 		{
 			Console.WriteLine($"Received bytes: {bytes.Length} bytes");
-			InvokeAsync(() =>
-			{
-				string base64Image = Convert.ToBase64String(bytes);
-				imageUrl = $"data:image/jpeg;base64,{base64Image}";
-				StateHasChanged();
-			});
+			string base64Image = Convert.ToBase64String(bytes);
+			imageUrl = $"data:image/jpeg;base64,{base64Image}";
+			StateHasChanged();
 		};
         WS.Send("get_settings");
 	}

@@ -1,12 +1,44 @@
 ﻿@inherits LayoutComponentBase
+@inject WebsocketManager WS
+
 <div class="page">
 	<header>
 		<h2>Scan8 Control Panel</h2>
 		<div>
-			Status: <span class="status disconnected" id="status">Disconnected</span>
+			Status: <span class="status @status" onclick="@WS.Reconnect">@status</span>
 		</div>
-		<button id="toggleButton" class="btn-start" onclick="toggleScan()">Start Scan</button>
+		<button
+			id="toggleButton"
+			class="btn-@(isScanning ? "stop" : "start")"
+			onclick="@toggleScan" >
+			@(isScanning ? "Stop" : "Start") Scan
+		</button>
 	</header>
 
 	<main>@Body</main>
 </div>
+
+@code {
+	private string status = "Disconnected";
+	protected override void OnInitialized()
+	{
+		WS.OnOpen += () =>
+		{
+			status = "Connected";
+			StateHasChanged();
+		};
+		WS.OnClose += () =>
+		{
+			status = "Disconnected";
+			StateHasChanged();
+		};
+	}
+
+	private bool isScanning = false;
+	private void toggleScan()
+	{
+		if (isScanning = !isScanning)
+			WS.Send("start");
+		else WS.Send("stop");
+	}
+}

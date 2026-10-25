@@ -19,6 +19,11 @@ public class WebsocketManager(IJSRuntime js)
 		js.InvokeVoidAsync("wsInterop.initialize", objRef);
 	}
 
+	public void Reconnect()
+	{
+		js.InvokeVoidAsync("wsInterop.initialize", objRef);
+	}
+
 	[JSInvokable]
 	public async void CallOnOpen()
 	{
