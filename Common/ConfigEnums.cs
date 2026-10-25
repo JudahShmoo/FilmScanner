@@ -1,4 +1,4 @@
-﻿namespace Backend;
+﻿namespace Common;
 
 public enum FilmType { Super8, Regular8 }
 public enum AutoStopMode { NoFilmLeft, ZeroFramesLeft }

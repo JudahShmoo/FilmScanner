@@ -1,4 +1,5 @@
-﻿namespace Frontend;
+﻿using Common;
+namespace Frontend;
 public static class ConfigManager
 {
 	private static WebsocketManager? WS { get; set; }
@@ -23,6 +24,6 @@ public static class ConfigManager
 		string key = parts[0];
 		string value = parts[1];
 		if (_settingHandlers.TryGetValue(key, out Action<object>? handler))
-			handler(value);
+			handler(ConfigHelper.Parse(value));
 	}
 }

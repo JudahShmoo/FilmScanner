@@ -1,6 +1,7 @@
 using Backend;
 using Backend.DummyServices;
 using System.Net.WebSockets;
+using Common;
 using static Backend.ArduinoCommands;
 
 ICameraService cameraService = new CameraService();

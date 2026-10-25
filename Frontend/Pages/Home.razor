@@ -1,19 +1,20 @@
 ﻿@page "/"
 @inject IJSRuntime JS
 @inject WebsocketManager WS
+@using Common
 
 <PageTitle>Scan8</PageTitle>
 
 <div class="sidebar">
     <SettingsGroup Name="Basic Scan Settings">
-        <SelectSetting Name="Film Type" Options="@(new[] { "Super8", "Regular8" })" />
+        <SelectSetting Name="Film Type" TEnum="FilmType" />
         <TextSetting Name="Base Folder" Placeholder="/path/to/folder"/>
         <NumberSetting Name="Current Frame"/>
         <CheckboxSetting Name="Auto Stop" HideOn="false">
-            <SelectSetting Name="Auto Stop Mode" Options="@(new[] { "NoFilmLeft", "ZeroFramesLeft" })"/>
+            <SelectSetting Name="Auto Stop Mode" TEnum="AutoStopMode"/>
         </CheckboxSetting>
-        <SelectSetting Name="Camera Resolution" Options="@(new[] { "640x480", "800x600", "1024x768" })"/>
-        <SelectSetting Name="File Type" Options="@(new[] { "JPEG", "PNG", "DNG" })"/>
+        <SelectSetting Name="Camera Resolution" TEnum="CameraResolutions"/>
+        <SelectSetting Name="File Type" TEnum="FileTypes"/>
         <CheckboxSetting Name="Negative Capture"/>
     </SettingsGroup>
     <SettingsGroup Name="Exposure & White Balance">
