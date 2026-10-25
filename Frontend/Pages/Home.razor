@@ -1,4 +1,6 @@
 ﻿@page "/"
+@inject IJSRuntime JS
+@inject WebsocketManager WS
 
 <PageTitle>Scan8</PageTitle>
 
@@ -73,7 +75,7 @@
 </div>
 <div class="center-content">
 	<div class="image-container">
-		<img id="image" />
+		<img id="image" src="@imageUrl" />
 	</div>
 	<div class="messages" id="messages">
 		@foreach (string message in messages)
@@ -84,12 +86,11 @@
 </div>
 
 @code {
-    private List<string> messages = [];
+	private string imageUrl = string.Empty;
+	private List<string> messages = [];
 
-    [Inject] private WebsocketManager WS { get; set; } = default!;
-	[Inject] private IJSRuntime JS { get; set; } = default!;
-    protected override void OnInitialized()
-    {
+	protected override async void OnInitialized()
+	{
         WS.OnMessageString += (message) =>
         {
             Console.WriteLine($"Received message: {message}");
@@ -100,6 +101,16 @@
                 JS.InvokeVoidAsync("scrollToBottom", "#messages");
             });
         };
-        WS.Send("InitFrontend");
+		WS.OnMessageBytes += (bytes) =>
+		{
+			Console.WriteLine($"Received bytes: {bytes.Length} bytes");
+			InvokeAsync(() =>
+			{
+				string base64Image = Convert.ToBase64String(bytes);
+				imageUrl = $"data:image/jpeg;base64,{base64Image}";
+				StateHasChanged();
+			});
+		};
+        WS.Send("get_settings");
 	}
 }

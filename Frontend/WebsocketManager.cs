@@ -4,7 +4,7 @@ namespace Frontend;
 public class WebsocketManager(IJSRuntime js)
 {
 	private bool ready = false;
-	private readonly Queue<string> messageQueue = [];
+	private string messageQueue = "";
 	private readonly IJSRuntime js = js;
 	private DotNetObjectReference<WebsocketManager>? objRef;
 	public event Action<string>? OnMessageString;
@@ -23,8 +23,11 @@ public class WebsocketManager(IJSRuntime js)
 	public async void CallOnOpen()
 	{
 		ready = true;
-		while (messageQueue.Count > 0)
-			await js.InvokeVoidAsync("wsInterop.send", messageQueue.Dequeue());
+		if (messageQueue.Length > 0)
+		{
+			await js.InvokeVoidAsync("wsInterop.send", messageQueue);
+			messageQueue = "";
+		}
 		OnOpen?.Invoke();
 	}
 
@@ -40,8 +43,11 @@ public class WebsocketManager(IJSRuntime js)
 
 
 	[JSInvokable]
-	public void CallOnMessageString(string msg) =>
-		OnMessageString?.Invoke(msg);
+	public void CallOnMessageString(string msg)
+	{
+		foreach (string message in msg.Split('\n').Where(m => !string.IsNullOrWhiteSpace(m)))
+			OnMessageString?.Invoke(message);
+	}
 
 	[JSInvokable]
 	public void CallOnMessageBytes(byte[] bytes) =>
@@ -51,7 +57,7 @@ public class WebsocketManager(IJSRuntime js)
 	{
 		if (!ready)
 		{
-			messageQueue.Enqueue(msg);
+			messageQueue += msg + "\n";
 			return;
 		}
 		await js.InvokeVoidAsync("wsInterop.send", msg);

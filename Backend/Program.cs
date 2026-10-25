@@ -1,5 +1,23 @@
 using Backend;
+using Backend.DummyServices;
 using System.Net.WebSockets;
+using static Backend.ArduinoCommands;
+
+ICameraService cameraService = new CameraService();
+II2cService i2cService = new I2cService();
+i2cService.SetAddress(0x10);
+
+ConfigManager.SubscribeToChange<bool>("PlotterEnabled", value =>
+	i2cService.SendCommand(REPORT_PLOTTER_INFO, value)
+);
+
+ConfigManager.SubscribeToChange<FilmType>("FilmType", value =>
+	i2cService.SendCommand(value == FilmType.Super8 ? SET_SUPER_8 : SET_REGULAR_8)
+);
+
+ConfigManager.SubscribeToChange<int>("PTLevel", value =>
+	i2cService.SendCommand(SET_PT_LEVEL, value)
+);
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app = builder.Build();
@@ -10,7 +28,7 @@ app.Map("/ws", async context =>
 	if (context.WebSockets.IsWebSocketRequest)
 	{
 		WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
-		await WebSocketHandler.HandleAsync(socket);
+		await WebSocketHandler.HandleSocket(socket);
 	}
 	else
 	{
@@ -18,6 +36,29 @@ app.Map("/ws", async context =>
 	}
 });
 
-app.MapGet("/", () => "Hello World!");
+bool isRunning = false;
+
+WebSocketHandler.Start += async () =>
+{
+	if (isRunning) return;
+	isRunning = true;
+	await CaptureLoop();
+};
+WebSocketHandler.Stop += () => isRunning = false;
+
+i2cService.SendCommand(RESET_CONTROLLER);
+i2cService.SendCommand(VERSION_ID);
+i2cService.SendCommand(REPORT_PLOTTER_INFO, ConfigManager.GetSetting<bool>("PlotterEnabled"));
+
+async Task CaptureLoop()
+{
+	while (isRunning)
+	{
+		byte[] imageData = cameraService.CaptureImage();
+		Console.WriteLine($"Captured image of size: {imageData.Length} bytes");
+		WebSocketHandler.UpdateImage(imageData);
+		await Task.Delay(500); // Capture every 500ms
+	}
+}
 
 app.Run();
