@@ -9,7 +9,7 @@
         <SelectSetting Name="Film Type" Options="@(new[] { "Super8", "Regular8" })" />
         <TextSetting Name="Base Folder" Placeholder="/path/to/folder"/>
         <NumberSetting Name="Current Frame"/>
-        <CheckboxSetting Name="Auto Stop">
+        <CheckboxSetting Name="Auto Stop" HideOn="false">
             <SelectSetting Name="Auto Stop Mode" Options="@(new[] { "NoFilmLeft", "ZeroFramesLeft" })"/>
         </CheckboxSetting>
         <SelectSetting Name="Camera Resolution" Options="@(new[] { "640x480", "800x600", "1024x768" })"/>
@@ -17,10 +17,10 @@
         <CheckboxSetting Name="Negative Capture"/>
     </SettingsGroup>
     <SettingsGroup Name="Exposure & White Balance">
-        <CheckboxSetting Name="Auto Exposure">
+        <CheckboxSetting Name="Auto Exposure" HideOn="true">
             <NumberSetting Name="Manual Exposure Time" Unit="μs" />
         </CheckboxSetting>
-        <CheckboxSetting Name="Auto White Balance">
+        <CheckboxSetting Name="Auto White Balance" HideOn="true">
             <NumberSetting Name="Manual Red Gain" />
             <NumberSetting Name="Manual Blue Gain" />
         </CheckboxSetting>
@@ -28,21 +28,21 @@
         <NumberSetting Name="Match Margin" Unit="%" />
     </SettingsGroup>
     <SettingsGroup Name="Frame Detection & Positioning">
-        <CheckboxSetting Name="Auto Frame Steps">
+        <CheckboxSetting Name="Auto Frame Steps" HideOn="true">
             <NumberSetting Name="Steps Per Frame" />
         </CheckboxSetting>
-        <CheckboxSetting Name="Auto PT Level">
+        <CheckboxSetting Name="Auto PT Level" HideOn="true">
             <NumberSetting Name="PT Level" />
         </CheckboxSetting>
         <CheckboxSetting Name="Manual UV LED" />
-        <CheckboxSetting Name="Auto Fine Tune">
+        <CheckboxSetting Name="Auto Fine Tune" HideOn="true">
             <NumberSetting Name="Frame Fine Tune" />
         </CheckboxSetting>
         <NumberSetting Name="Extra Steps" />
-        <CheckboxSetting Name="Frame V Center">
+        <CheckboxSetting Name="Frame V Center" HideOn="false">
             <NumberSetting Name="Frame V Center Offset" />
         </CheckboxSetting>
-        <CheckboxSetting Name="Bad Frame Detection">
+        <CheckboxSetting Name="Bad Frame Detection" HideOn="false">
             <NumberSetting Name="Misalignment Tolerance" />
         </CheckboxSetting>
         <NumberSetting Name="Capstan Diameter" Unit="μm" />
@@ -60,7 +60,7 @@
         <NumberSetting Name="Exposure Compensation" />
         <NumberSetting Name="Sharpness" />
         <CheckboxSetting Name="Real Time Display" />
-        <CheckboxSetting Name="Real Time Zoom">
+        <CheckboxSetting Name="Real Time Zoom" HideOn="false">
             <NumberSetting Name="Zoom Level" />
         </CheckboxSetting>
         <CheckboxSetting Name="Focus Peaking" />

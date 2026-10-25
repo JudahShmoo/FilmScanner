@@ -13,5 +13,12 @@ public abstract class SettingBase<T> : ComponentBase
 		}
 	}
 	[Parameter] public string Key { get; set; } = default!;
-	public T Value { get; set; } = default!;
+	public T Value {
+		get;
+		set
+		{
+			field = value;
+			StateHasChanged();
+		}
+	} = default!;
 }
