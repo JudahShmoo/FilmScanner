@@ -2,3 +2,8 @@
     <h3>@Name</h3>
     @ChildContent
 </div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

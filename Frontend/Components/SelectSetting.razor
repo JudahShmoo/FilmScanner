@@ -9,3 +9,7 @@
         }
     </select>
 </div>
+
+@code {
+    [Parameter, EditorRequired] public string[] Options { get; set; }
+}

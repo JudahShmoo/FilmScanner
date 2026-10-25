@@ -4,3 +4,7 @@
     <input type="number"
            @bind="Value" />
 </div>
+
+@code {
+    [Parameter] public string Unit { get; set; } = string.Empty;
+}

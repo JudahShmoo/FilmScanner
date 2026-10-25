@@ -5,7 +5,11 @@
            @bind="Value"/>
 </div>
 
-@if (!IsHidden)
+@if (true)
 {
     @ChildContent
+}
+
+@code {
+    [Parameter] public RenderFragment ChildContent { get; set; } = default!;
 }

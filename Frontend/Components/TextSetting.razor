@@ -6,3 +6,7 @@
            @bind="Value"
            @bind:event="onblur" />
 </div>
+
+@code {
+    [Parameter] public string Placeholder { get; set; } = "";
+}
