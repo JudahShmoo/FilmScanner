@@ -11,6 +11,7 @@ public static class WebSocketManager
 	public static async Task HandleSocket(WebSocket webSocket)
 	{
 		byte[] buffer = new byte[1024];
+		sockets.TryAdd(webSocket, 0);
 
 		try
 		{
