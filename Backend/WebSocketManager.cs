@@ -2,7 +2,7 @@
 using System.Net.WebSockets;
 using System.Text;
 namespace Backend;
-public static class WebSocketHandler
+public static class WebSocketManager
 {
 	private static readonly ConcurrentDictionary<WebSocket, byte> sockets = new();
 	public static event Action? Start;

@@ -28,7 +28,7 @@ app.Map("/ws", async context =>
 	if (context.WebSockets.IsWebSocketRequest)
 	{
 		WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
-		await WebSocketHandler.HandleSocket(socket);
+		await Backend.WebSocketManager.HandleSocket(socket);
 	}
 	else
 	{
@@ -38,13 +38,13 @@ app.Map("/ws", async context =>
 
 bool isRunning = false;
 
-WebSocketHandler.Start += async () =>
+Backend.WebSocketManager.Start += async () =>
 {
 	if (isRunning) return;
 	isRunning = true;
 	await CaptureLoop();
 };
-WebSocketHandler.Stop += () => isRunning = false;
+Backend.WebSocketManager.Stop += () => isRunning = false;
 
 i2cService.SendCommand(RESET_CONTROLLER);
 i2cService.SendCommand(VERSION_ID);
@@ -56,7 +56,7 @@ async Task CaptureLoop()
 	{
 		byte[] imageData = cameraService.CaptureImage();
 		Console.WriteLine($"Captured image of size: {imageData.Length} bytes");
-		WebSocketHandler.UpdateImage(imageData);
+		Backend.WebSocketManager.UpdateImage(imageData);
 		await Task.Delay(500); // Capture every 500ms
 	}
 }
