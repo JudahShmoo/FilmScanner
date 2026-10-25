@@ -78,16 +78,23 @@
 		<img id="image" src="@imageUrl" />
 	</div>
 	<div class="messages" id="messages">
-		@foreach (string message in messages)
+		@foreach (Message message in messages)
 		{
-			<div class="@(message.Contains("Error") ? "error" : "success")">@message</div>
+			<div class="@(message.CssClass)">@message.Timestamp: @message.Content</div>
 		}
     </div>
 </div>
 
 @code {
-	private string imageUrl = string.Empty;
-	private List<string> messages = [];
+    private struct Message(string content)
+    {
+		public string Content { get; } = content;
+		public bool IsError { get; } = content.Contains("Error");
+		public string CssClass => IsError ? "error" : "success";
+		public TimeOnly Timestamp { get; } = TimeOnly.FromDateTime(DateTime.Now);
+    }
+    private string imageUrl = string.Empty;
+    private List<Message> messages = [];
 
 	protected override async void OnInitialized()
 	{
@@ -96,7 +103,7 @@
             Console.WriteLine($"Received message: {message}");
             InvokeAsync(() =>
             {
-                messages.Add(message);
+                messages.Add(new Message(message));
                 StateHasChanged();
                 JS.InvokeVoidAsync("scrollToBottom", "#messages");
             });
