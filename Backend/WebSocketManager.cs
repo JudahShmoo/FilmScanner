@@ -92,6 +92,7 @@ public static class WebSocketManager
 			).Wait();
 		}
 	}
+	public static void StopScan() => Broadcast("ScanStopped");
 
 	private static async Task SendMessage(WebSocket webSocket, string message)
 	{
@@ -104,5 +105,11 @@ public static class WebSocketManager
 				CancellationToken.None
 			);
 		}
+	}
+
+	private static async void Broadcast(string message)
+	{
+		foreach (WebSocket socket in sockets.Keys)
+			await SendMessage(socket, message);
 	}
 }

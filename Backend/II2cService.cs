@@ -17,5 +17,11 @@ public interface II2cService
 	void SendCommand(ArduinoCommands value, string data) => SendCommand(value, System.Text.Encoding.UTF8.GetBytes(data));
 	void SendCommand(ArduinoCommands value) => SendCommand(value, (byte[]?)null);
 	void SendCommand(ArduinoCommands value, byte data) => SendCommand(value, [data]);
+
+	(byte rsp, int p1, int p2)? ReadResponse()
+	{
+		throw new NotImplementedException();
+	}
+
 	byte ReadByte();
 }
