@@ -1,6 +1,7 @@
 ﻿namespace Backend;
 public interface II2cService
 {
+	event Action<byte, int, int>? OnResponseReceived;
 	void SetAddress(byte address);
 	void WriteByte(byte value);
 	void SendCommand(ArduinoCommands value, byte[]? data)
@@ -18,10 +19,5 @@ public interface II2cService
 	void SendCommand(ArduinoCommands value) => SendCommand(value, (byte[]?)null);
 	void SendCommand(ArduinoCommands value, byte data) => SendCommand(value, [data]);
 
-	(byte rsp, int p1, int p2)? ReadResponse()
-	{
-		throw new NotImplementedException();
-	}
-
-	byte ReadByte();
+	void StartListeningForResponses();
 }
