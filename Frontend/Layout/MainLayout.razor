@@ -9,7 +9,7 @@
 		<div> Status: <span class="status @status" onclick="@WS.Reconnect">@status</span></div>
 
 		<div>
-			@if (scanState == Idle)
+			@if (scanState == IDLE)
 			{
 				<button class="start" onclick="@Rewind">Rewind</button>
 				<button class="start" onclick="@FastForward">Fast Forward</button>
