@@ -102,7 +102,7 @@
         WS.OnMessageString += (message) =>
         {
             Console.WriteLine($"Received message: {message}");
-            if (message.Contains(":"))
+            if (message.Contains(":") && !message.Contains("Error") && !message.Contains(" "))
 			{
 				string[] parts = message.Split(':', 2);
                 messages.Add(new Message($"Updated {parts[0]} to {parts[1]}"));

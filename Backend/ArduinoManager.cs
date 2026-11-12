@@ -18,6 +18,15 @@ public static class ArduinoManager
 		i2c.SendCommand(RESET_CONTROLLER);
 		i2c.SendCommand(REPORT_PLOTTER_INFO, GetSetting<bool>("PlotterEnabled"));
 
+		SubscribeToChange<ScanState>("ScanState", value => i2c.SendCommand(value switch
+		{
+			ScanState.IDLE => STOP_SCAN,
+			ScanState.SCANNING => START_SCAN,
+			ScanState.FAST_FORWARD => FAST_FORWARD,
+			ScanState.REWIND => REWIND,
+			_ => throw new ArgumentOutOfRangeException()
+		}));
+
 		SubscribeToChange<bool>("PlotterEnabled", value =>
 			i2c.SendCommand(REPORT_PLOTTER_INFO, value)
 		);
@@ -35,7 +44,10 @@ public static class ArduinoManager
 	}
 
 	public static void StartScan() => i2c.SendCommand(START_SCAN);
-	public static void StopScan() => i2c.SendCommand(STOP_SCAN);
+	public static void Stop()
+	{
+		i2c.SendCommand(STOP_SCAN);
+	}
 	public static void NextFrame() => i2c.SendCommand(GET_NEXT_FRAME);
 
 	private static void HandleResponse(byte rsp, int p1, int p2)

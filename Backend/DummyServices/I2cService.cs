@@ -19,7 +19,7 @@ public class I2cService : II2cService
 
 	public async void StartListeningForResponses()
 	{
-		Span<byte> buffer = stackalloc byte[9];
+		byte[] buffer = new byte[9];
 		while (true)
 		{
 			for (int i = 0; i < buffer.Length; i++)

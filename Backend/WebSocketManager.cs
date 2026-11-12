@@ -5,8 +5,6 @@ namespace Backend;
 public static class WebSocketManager
 {
 	private static readonly ConcurrentDictionary<WebSocket, byte> sockets = new();
-	public static event Action? Start;
-	public static event Action? Stop;
 
 	public static async Task HandleSocket(WebSocket webSocket)
 	{
@@ -41,14 +39,6 @@ public static class WebSocketManager
 		// Handle control commands first
 		switch (msg)
 		{
-			case "start":
-				Start?.Invoke();
-				await SendMessage(webSocket, "Started");
-				return;
-			case "stop":
-				Stop?.Invoke();
-				await SendMessage(webSocket, "Stopped");
-				return;
 			case "get_settings":
 				await SendMessage(
 					webSocket,
@@ -60,10 +50,10 @@ public static class WebSocketManager
 		}
 
 		// Parse settings format: "setting:value"
-		var parts = msg.Split(':', 2);
+		string[] parts = msg.Split(':', 2);
 		if (parts.Length != 2)
 		{
-			await SendMessage(webSocket, "Invalid format. Use 'setting:value' or a valid command.");
+			await SendError(webSocket, "Invalid format. Use 'setting:value' or a valid command.");
 			return;
 		}
 
@@ -94,6 +84,8 @@ public static class WebSocketManager
 	}
 	public static void StopScan() => Broadcast("ScanStopped");
 
+	private static async Task SendError(WebSocket webSocket, string errorMessage) =>
+		await SendMessage(webSocket, "Error: " + errorMessage);
 	private static async Task SendMessage(WebSocket webSocket, string message)
 	{
 		if (webSocket.State == WebSocketState.Open)

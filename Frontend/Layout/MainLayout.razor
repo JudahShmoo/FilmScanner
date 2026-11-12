@@ -1,18 +1,25 @@
-﻿@inherits LayoutComponentBase
+﻿@using static Common.ScanState;
+@using Common;
+@inherits LayoutComponentBase
 @inject WebsocketManager WS
 
 <div class="page">
 	<header>
 		<h2>Scan8 Control Panel</h2>
+		<div> Status: <span class="status @status" onclick="@WS.Reconnect">@status</span></div>
+
 		<div>
-			Status: <span class="status @status" onclick="@WS.Reconnect">@status</span>
+			@if (scanState == Idle)
+			{
+				<button class="start" onclick="@Rewind">Rewind</button>
+				<button class="start" onclick="@FastForward">Fast Forward</button>
+				<button class="start" onclick="@Scan">Scan</button>
+			}
+			else
+			{
+				<button class="stop" onclick="@Idle">Stop</button>
+			}
 		</div>
-		<button
-			id="toggleButton"
-			class="btn-@(isScanning ? "stop" : "start")"
-			onclick="@toggleScan" >
-			@(isScanning ? "Stop" : "Start") Scan
-		</button>
 	</header>
 
 	<main>@Body</main>
@@ -34,11 +41,41 @@
 		};
 	}
 
-	private bool isScanning = false;
-	private void toggleScan()
+	private ScanState ScanState
 	{
-		if (isScanning = !isScanning)
-			WS.Send("start");
-		else WS.Send("stop");
+		get;
+		set
+		{
+			field = value;
+			WS.Send($"ScanState:{value}");
+			StateHasChanged();
+		}
+	}
+
+	private ScanState scanState = IDLE;
+	private void Idle() => UpdateScanState(IDLE);
+	private void Scan() => UpdateScanState(SCANNING);
+	private void FastForward() => UpdateScanState(FAST_FORWARD);
+	private void Rewind() => UpdateScanState(REWIND);
+	private void UpdateScanState(ScanState newState)
+	{
+		if (scanState == newState) return;
+		scanState = newState;
+		switch (scanState)
+		{
+			case IDLE:
+				WS.Send("stop");
+				break;
+			case SCANNING:
+				WS.Send("start");
+				break;
+			case FAST_FORWARD:
+				WS.Send("fast_forward");
+				break;
+			case REWIND:
+				WS.Send("rewind");
+				break;
+		}
+		StateHasChanged();
 	}
 }

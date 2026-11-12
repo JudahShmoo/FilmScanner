@@ -23,8 +23,6 @@ app.Map("/ws", async context =>
 	}
 });
 
-WS.Start += StartScan;
-WS.Stop += StopScan;
 OnScanStopped += WS.StopScan;
 
 OnNewFrame += () =>
