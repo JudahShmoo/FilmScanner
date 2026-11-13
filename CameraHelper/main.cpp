@@ -1,6 +1,7 @@
 ﻿#include "camera_helper.h"
 
 #include <iostream>
+#include <algorithm>
 #include <memory>
 #include <cstring>
 #include <fstream>
@@ -15,7 +16,20 @@
 
 class CameraSession {
 public:
-	CameraSession() : cm_(std::make_unique<libcamera::CameraManager>()) {}
+	CameraSession() : cm_(std::make_unique<libcamera::CameraManager>()) {
+		dngSettings_.black_level[0] = 0;
+		dngSettings_.black_level[1] = 0;
+		dngSettings_.black_level[2] = 0;
+		dngSettings_.black_level[3] = 0;
+		dngSettings_.white_level = 4095;
+		dngSettings_.as_shot_neutral[0] = 1;
+		dngSettings_.as_shot_neutral[1] = 1;
+		dngSettings_.as_shot_neutral[2] = 1;
+		for (int i = 0; i < 9; ++i) {
+			dngSettings_.color_matrix_numerators[i] = (i % 4 == 0) ? 1 : 0;
+			dngSettings_.color_matrix_denominators[i] = 1;
+		}
+	}
 
 	~CameraSession() {
 		close();
@@ -27,6 +41,21 @@ public:
 			std::cerr << "Failed to start camera manager: " << std::strerror(-ret) << std::endl;
 			return false;
 		}
+		return true;
+	}
+
+	bool setDngSettings(const CameraDngSettings& settings) {
+		if (settings.white_level == 0) {
+			std::cerr << "DNG white level must be greater than zero." << std::endl;
+			return false;
+		}
+		for (int i = 0; i < 9; ++i) {
+			if (settings.color_matrix_denominators[i] == 0) {
+				std::cerr << "DNG color matrix denominators must be nonzero." << std::endl;
+				return false;
+			}
+		}
+		dngSettings_ = settings;
 		return true;
 	}
 
@@ -237,23 +266,22 @@ private:
 		while (file.size() % 4 != 0) {
 			file.push_back(0);
 		}
+		while (file.size() % 4 != 0) {
+			file.push_back(0);
+		}
 		const std::uint32_t blackLevelOffset = static_cast<std::uint32_t>(file.size());
-		append32(file, 0);
-		append32(file, 1);
+		for (std::uint32_t level : dngSettings_.black_level) {
+			appendRational(file, static_cast<std::int32_t>(level), 1);
+		}
 		const std::uint32_t colorMatrixOffset = static_cast<std::uint32_t>(file.size());
-		appendRational(file, 1, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 1, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 0, 1);
-		appendRational(file, 1, 1);
+		for (int i = 0; i < 9; ++i) {
+			appendRational(file, dngSettings_.color_matrix_numerators[i],
+						   dngSettings_.color_matrix_denominators[i]);
+		}
 		const std::uint32_t asShotNeutralOffset = static_cast<std::uint32_t>(file.size());
-		appendRational(file, 1, 1);
-		appendRational(file, 1, 1);
-		appendRational(file, 1, 1);
+		for (std::uint32_t value : dngSettings_.as_shot_neutral) {
+			appendRational(file, static_cast<std::int32_t>(value), 1);
+		}
 		const std::uint32_t makeOffset = static_cast<std::uint32_t>(file.size());
 		const char make[] = "libcamera\0";
 		file.insert(file.end(), make, make + sizeof(make));
@@ -305,8 +333,8 @@ private:
 		setEntry(file, entry, 50708, 2, sizeof(make), makeOffset); entry += 12;
 		setEntry(file, entry, 50710, 3, 3, cfaPlaneColorOffset); entry += 12;
 		setEntry(file, entry, 50711, 3, 1, 1); entry += 12;
-		setEntry(file, entry, 50714, 5, 1, blackLevelOffset); entry += 12;
-		setEntry(file, entry, 50717, 4, 1, 4095); entry += 12;
+        setEntry(file, entry, 50714, 5, 4, blackLevelOffset); entry += 12;
+        setEntry(file, entry, 50717, 4, 1, dngSettings_.white_level); entry += 12;
 		setEntry(file, entry, 50721, 10, 9, colorMatrixOffset); entry += 12;
 		setEntry(file, entry, 50723, 3, 1, 21); entry += 12;
 		setEntry(file, entry, 50728, 5, 3, asShotNeutralOffset);
@@ -366,6 +394,7 @@ private:
 	std::mutex frameMutex_;
 	std::condition_variable frameCondition_;
 	std::string outputFilename_;
+	CameraDngSettings dngSettings_{};
 	std::string pixelFormat_;
 	std::uint32_t width_ = 0;
 	std::uint32_t height_ = 0;
@@ -388,6 +417,12 @@ void camera_session_destroy(CameraSessionHandle* session) {
 
 int camera_session_initialize(CameraSessionHandle* session) {
 	return session != nullptr && session->session.initialize() ? 1 : 0;
+}
+
+int camera_session_set_dng_settings(CameraSessionHandle* session,
+									 const CameraDngSettings* settings) {
+	return session != nullptr && settings != nullptr &&
+		   session->session.setDngSettings(*settings) ? 1 : 0;
 }
 
 int camera_session_open(CameraSessionHandle* session) {
