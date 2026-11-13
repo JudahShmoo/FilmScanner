@@ -7,9 +7,20 @@
 		<ImplicitUsings>enable</ImplicitUsings>
 		<Nullable>enable</Nullable>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<PiHost>super8@super8.local</PiHost>
+		<PiDirectory>~/TestPi</PiDirectory>
+		<CameraHelperSource>$(MSBuildProjectDirectory)\..\CameraHelper</CameraHelperSource>
+		<CameraHelperBuildDirectory>$(PiDirectory)/CameraHelper/build</CameraHelperBuildDirectory>
 	</PropertyGroup>
 
+	<Target Name="BuildCameraHelperOnPi" BeforeTargets="DeployToPi">
+		<Exec Command='ssh "$(PiHost)" "mkdir -p $(PiDirectory)/CameraHelper"' />
+		<Exec Command='scp "$(CameraHelperSource)\CMakeLists.txt" "$(CameraHelperSource)\camera_helper.h" "$(CameraHelperSource)\main.cpp" "$(PiHost):$(PiDirectory)/CameraHelper/"' />
+		<Exec Command='ssh "$(PiHost)" "cmake -S $(PiDirectory)/CameraHelper -B $(CameraHelperBuildDirectory) -DCMAKE_BUILD_TYPE=Release &amp;&amp; cmake --build $(CameraHelperBuildDirectory) --config Release"' />
+		<Exec Command='scp "$(PiHost):$(CameraHelperBuildDirectory)/libCameraHelper.so" "$(TargetDir)CameraHelper.so"' />
+	</Target>
+
 	<Target Name="DeployToPi" AfterTargets="Build">
-		<Exec Command='scp -r "$(TargetDir)*" super8@super8.local:~/TestPi/' />
+		<Exec Command='scp -r "$(TargetDir)*" "$(PiHost):$(PiDirectory)/"' />
 	</Target>
 </Project>

@@ -10,7 +10,7 @@ for (int photoIndex = 1; photoIndex <= totalPhotos; photoIndex++)
 	Console.WriteLine($"Taking photo {photoIndex} of {totalPhotos}...");
 	camera.TakePhoto(photoIndex);
 }
-
+ 
 internal sealed partial class CameraSession : IDisposable
 {
 	private readonly CameraSessionHandle handle;
@@ -54,23 +54,23 @@ internal sealed partial class CameraSession : IDisposable
 
 	private static partial class NativeMethods
 	{
-		[LibraryImport("CameraHelper")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_create")]
 		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
 		internal static partial CameraSessionHandle Create();
 
-		[LibraryImport("CameraHelper")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_initialize")]
 		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
 		internal static partial int Initialize(CameraSessionHandle session);
 
-		[LibraryImport("CameraHelper")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_open")]
 		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
 		internal static partial int Open(CameraSessionHandle session);
 
-		[LibraryImport("CameraHelper")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_take_photo")]
 		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
 		internal static partial int TakePhoto(CameraSessionHandle session, int photoIndex);
 
-		[LibraryImport("CameraHelper")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
 		internal static partial void Close(CameraSessionHandle session);
 	}
@@ -92,7 +92,7 @@ internal sealed class CameraSessionHandle : SafeHandle
 
 	private static class NativeMethods
 	{
-		[DllImport("CameraHelper", CallingConvention = CallingConvention.Cdecl)]
+		[DllImport("CameraHelper", EntryPoint = "camera_session_destroy", CallingConvention = CallingConvention.Cdecl)]
 		internal static extern void Destroy(IntPtr session);
 	}
 }
