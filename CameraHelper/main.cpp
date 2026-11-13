@@ -1,9 +1,15 @@
-﻿#include <iostream>
+﻿#include "camera_helper.h"
+
+#include <iostream>
 #include <memory>
 #include <cstring>
+#include <fstream>
 #include <vector>
-#include <thread>
+#include <mutex>
+#include <condition_variable>
 #include <chrono>
+#include <string>
+#include <sys/mman.h>
 #include <libcamera/libcamera.h>
 
 class CameraSession {
@@ -36,7 +42,7 @@ public:
             return false;
         }
 
-        auto config = camera_->generateConfiguration({ libcamera::StreamRole::StillCapture });
+        auto config = camera_->generateConfiguration({ libcamera::StreamRole::Raw });
         if (!config || config->empty()) {
             std::cerr << "Failed to generate configuration." << std::endl;
             camera_->release();
@@ -49,6 +55,11 @@ public:
             camera_->release();
             return false;
         }
+
+        const auto& streamConfig = config->at(0);
+        std::cout << "Raw stream format: " << streamConfig.pixelFormat.toString() << std::endl;
+        std::cout << "Raw stream size: " << streamConfig.size.toString() << std::endl;
+        std::cout << "Raw stream stride: " << streamConfig.stride << std::endl;
 
         allocator_ = std::make_unique<libcamera::FrameBufferAllocator>(camera_);
         stream_ = config->at(0).stream();
@@ -73,7 +84,10 @@ public:
 
     bool takePhoto(int photoIndex) {
         const auto& buffers = allocator_->buffers(stream_);
-        if (buffers.empty()) return false;
+        if (buffers.empty()) {
+            std::cerr << "No frame buffers are available." << std::endl;
+            return false;
+        }
 
         std::unique_ptr<libcamera::Request> request = camera_->createRequest();
         if (!request || request->addBuffer(stream_, buffers[0].get()) < 0) {
@@ -81,24 +95,32 @@ public:
             return false;
         }
 
-        frameCaptured_ = false;
+        {
+            std::lock_guard<std::mutex> lock(frameMutex_);
+            frameCaptured_ = false;
+            frameSaved_ = false;
+            outputFilename_ = "photo_" + std::to_string(photoIndex) + ".raw";
+        }
 
         if (camera_->queueRequest(request.get()) < 0) {
             std::cerr << "Failed to queue request for photo " << photoIndex << std::endl;
             return false;
         }
 
-        for (int i = 0; i < 30; ++i) {
-            if (frameCaptured_) break;
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        }
-
-        if (!frameCaptured_) {
+        std::unique_lock<std::mutex> lock(frameMutex_);
+        if (!frameCondition_.wait_for(lock, std::chrono::seconds(3),
+                                      [this] { return frameCaptured_; })) {
             std::cerr << "Timeout waiting for photo " << photoIndex << std::endl;
             return false;
         }
 
-        std::cout << "Successfully captured photo #" << photoIndex << std::endl;
+        if (!frameSaved_) {
+            std::cerr << "Captured photo " << photoIndex << " but failed to save it." << std::endl;
+            return false;
+        }
+
+        std::cout << "Successfully captured photo #" << photoIndex
+                  << " to " << outputFilename_ << std::endl;
         return true;
     }
 
@@ -117,41 +139,96 @@ public:
 
         if (cm_) {
             cm_->stop();
+            cm_.reset();
         }
     }
 
 private:
-    // Dedicated member function to handle the signal callback
+    bool saveRawFrame(libcamera::Request* request, const std::string& filename) {
+        auto bufferIt = request->buffers().find(stream_);
+        if (bufferIt == request->buffers().end()) {
+            std::cerr << "Completed request did not contain the raw stream buffer." << std::endl;
+            return false;
+        }
+
+        std::ofstream output(filename, std::ios::binary);
+        if (!output) {
+            std::cerr << "Failed to open " << filename << " for writing." << std::endl;
+            return false;
+        }
+
+        const auto& buffer = bufferIt->second;
+        for (const auto& plane : buffer->planes()) {
+            void* mapped = mmap(nullptr, plane.length, PROT_READ, MAP_SHARED,
+                                plane.fd.get(), plane.offset);
+            if (mapped == MAP_FAILED) {
+                std::cerr << "Failed to map a raw frame buffer plane." << std::endl;
+                return false;
+            }
+
+            output.write(static_cast<const char*>(mapped),
+                         static_cast<std::streamsize>(plane.length));
+            munmap(mapped, plane.length);
+
+            if (!output) {
+                std::cerr << "Failed while writing " << filename << "." << std::endl;
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     void requestComplete(libcamera::Request* request) {
-        if (request->status() == libcamera::Request::RequestComplete) {
+        bool saved = false;
+        {
+            std::lock_guard<std::mutex> lock(frameMutex_);
+            if (request->status() == libcamera::Request::RequestComplete) {
+                saved = saveRawFrame(request, outputFilename_);
+            }
+            frameSaved_ = saved;
             frameCaptured_ = true;
         }
+        frameCondition_.notify_one();
     }
 
     std::unique_ptr<libcamera::CameraManager> cm_;
     std::shared_ptr<libcamera::Camera> camera_;
     std::unique_ptr<libcamera::FrameBufferAllocator> allocator_;
     libcamera::Stream* stream_ = nullptr;
+    std::mutex frameMutex_;
+    std::condition_variable frameCondition_;
+    std::string outputFilename_;
     bool frameCaptured_ = false;
+    bool frameSaved_ = false;
 };
 
-int main() {
+struct CameraSessionHandle {
     CameraSession session;
+};
 
-    if (!session.initialize() || !session.open()) {
-        return EXIT_FAILURE;
+CameraSessionHandle* camera_session_create() {
+    return new CameraSessionHandle();
+}
+
+void camera_session_destroy(CameraSessionHandle* session) {
+    delete session;
+}
+
+int camera_session_initialize(CameraSessionHandle* session) {
+    return session != nullptr && session->session.initialize() ? 1 : 0;
+}
+
+int camera_session_open(CameraSessionHandle* session) {
+    return session != nullptr && session->session.open() ? 1 : 0;
+}
+
+int camera_session_take_photo(CameraSessionHandle* session, int photoIndex) {
+    return session != nullptr && session->session.takePhoto(photoIndex) ? 1 : 0;
+}
+
+void camera_session_close(CameraSessionHandle* session) {
+    if (session != nullptr) {
+        session->session.close();
     }
-
-    int totalPhotos = 5;
-    for (int i = 1; i <= totalPhotos; ++i) {
-        std::cout << "\nTaking photo " << i << " of " << totalPhotos << "..." << std::endl;
-        if (!session.takePhoto(i)) {
-            std::cerr << "Failed on photo " << i << std::endl;
-            break;
-        }
-    }
-
-    session.close();
-    std::cout << "\nMulti-photo capture session completed successfully!" << std::endl;
-    return EXIT_SUCCESS;
 }
