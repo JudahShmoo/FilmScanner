@@ -1,4 +1,5 @@
 ﻿using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 
 using CameraSession camera = CameraSession.Create();
 camera.Initialize();
@@ -11,15 +12,9 @@ for (int photoIndex = 1; photoIndex <= totalPhotos; photoIndex++)
 	camera.TakePhoto(photoIndex);
 }
  
-internal sealed partial class CameraSession : IDisposable
+internal sealed partial class CameraSession(CameraSessionHandle handle) : IDisposable
 {
-	private readonly CameraSessionHandle handle;
-
-	private CameraSession(CameraSessionHandle handle)
-	{
-		this.handle = handle;
-	}
-
+	private readonly CameraSessionHandle handle = handle;
 	public static CameraSession Create()
 	{
 		CameraSessionHandle handle = NativeMethods.Create();
@@ -55,33 +50,29 @@ internal sealed partial class CameraSession : IDisposable
 	private static partial class NativeMethods
 	{
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_create")]
-		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial CameraSessionHandle Create();
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_initialize")]
-		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int Initialize(CameraSessionHandle session);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_open")]
-		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int Open(CameraSessionHandle session);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_take_photo")]
-		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int TakePhoto(CameraSessionHandle session, int photoIndex);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
-		[UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial void Close(CameraSessionHandle session);
 	}
 }
 
-internal sealed class CameraSessionHandle : SafeHandle
+internal sealed partial class CameraSessionHandle() : SafeHandle(IntPtr.Zero, ownsHandle: true)
 {
-	public CameraSessionHandle() : base(IntPtr.Zero, ownsHandle: true)
-	{
-	}
-
 	public override bool IsInvalid => handle == IntPtr.Zero;
 
 	protected override bool ReleaseHandle()
@@ -90,9 +81,10 @@ internal sealed class CameraSessionHandle : SafeHandle
 		return true;
 	}
 
-	private static class NativeMethods
+	private static partial class NativeMethods
 	{
-		[DllImport("CameraHelper", EntryPoint = "camera_session_destroy", CallingConvention = CallingConvention.Cdecl)]
-		internal static extern void Destroy(IntPtr session);
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_destroy")]
+        [UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+        internal static partial void Destroy(IntPtr session);
 	}
 }
