@@ -8,5 +8,5 @@ const int totalPhotos = 3;
 for (int photoIndex = 1; photoIndex <= totalPhotos; photoIndex++)
 {
 	Console.WriteLine($"Taking photo {photoIndex} of {totalPhotos}...");
-	camera.TakePhoto(photoIndex);
+	camera.CaptureFrame();
 }
