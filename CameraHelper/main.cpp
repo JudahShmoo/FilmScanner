@@ -130,7 +130,14 @@ public:
 		return frameCount_;
 	}
 
+	void endFile() {
+		std::lock_guard<std::mutex> lock(frameMutex_);
+		endFileUnlocked();
+	}
+
 	void close() {
+		endFile();
+
 		if (camera_) {
 			camera_->stop();
 			camera_->requestCompleted.disconnect(this, &CameraSession::requestComplete);
@@ -150,6 +157,14 @@ public:
 	}
 
 private:
+	void endFileUnlocked() {
+		if (outputFile_.is_open()) {
+			outputFile_.close();
+		}
+		outputFile_.clear();
+		outputChunkIndex_ = -1;
+	}
+
 	bool saveRawFrame(libcamera::Request* request) {
 		auto bufferIt = request->buffers().find(stream_);
 		if (bufferIt == request->buffers().end()) {
@@ -157,13 +172,17 @@ private:
 			return false;
 		}
 
-		int chunkIndex = frameCount_ / 100;
-		std::string chunkFilename = "raw_chunk_" + std::to_string(chunkIndex) + ".bin";
+		const int chunkIndex = frameCount_ / 100;
+		if (!outputFile_.is_open() || outputChunkIndex_ != chunkIndex) {
+			endFileUnlocked();
 
-		std::ofstream output(chunkFilename, std::ios::binary | std::ios::app);
-		if (!output) {
-			std::cerr << "Failed to open " << chunkFilename << " for writing." << std::endl;
-			return false;
+			const std::string chunkFilename = "raw_chunk_" + std::to_string(chunkIndex) + ".bin";
+			outputFile_.open(chunkFilename, std::ios::binary | std::ios::app);
+			if (!outputFile_) {
+				std::cerr << "Failed to open " << chunkFilename << " for writing." << std::endl;
+				return false;
+			}
+			outputChunkIndex_ = chunkIndex;
 		}
 
 		const auto& buffer = bufferIt->second;
@@ -175,11 +194,11 @@ private:
 				return false;
 			}
 			const auto* bytes = static_cast<const std::uint8_t*>(mapped);
-			output.write(reinterpret_cast<const char*>(bytes), plane.length);
+			outputFile_.write(reinterpret_cast<const char*>(bytes), plane.length);
 			munmap(mapped, plane.length);
 		}
 
-		return static_cast<bool>(output);
+		return static_cast<bool>(outputFile_);
 	}
 
 	void requestComplete(libcamera::Request* request) {
@@ -207,6 +226,8 @@ private:
 	std::condition_variable frameCondition_;
 	bool frameCaptured_ = false;
 	int frameCount_ = 0;
+	std::ofstream outputFile_;
+	int outputChunkIndex_ = -1;
 };
 
 struct CameraSessionHandle {
@@ -235,6 +256,12 @@ int camera_session_capture_frame(CameraSessionHandle* session) {
 
 int camera_session_get_frame_count(CameraSessionHandle* session) {
 	return session != nullptr ? session->session.getFrameCount() : 0;
+}
+
+void camera_session_end_file(CameraSessionHandle* session) {
+	if (session != nullptr) {
+		session->session.endFile();
+	}
 }
 
 void camera_session_close(CameraSessionHandle* session) {

@@ -28,6 +28,7 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
     public void Initialize() => EnsureSuccess(NativeMethods.Initialize(this), "initialize the camera manager");
     public void Open() => EnsureSuccess(NativeMethods.Open(this), "open the camera");
 	public void CaptureFrame() => EnsureSuccess(NativeMethods.CaptureFrame(this), "capture a frame");
+	public void EndFile() => NativeMethods.EndFile(this);
 
 	private static void EnsureSuccess(int result, string operation)
 	{
@@ -55,6 +56,10 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_capture_frame")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int CaptureFrame(CameraSession session);
+
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_end_file")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		internal static partial void EndFile(CameraSession session);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
