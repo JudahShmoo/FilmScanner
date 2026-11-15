@@ -77,6 +77,14 @@ public:
 			return false;
 		}
 
+		if (!mapBuffers()) {
+			allocator_->free(stream_);
+			allocator_.reset();
+			camera_->release();
+			camera_.reset();
+			return false;
+		}
+
 		// Connect using the object pointer and member function
 		camera_->requestCompleted.connect(this, &CameraSession::requestComplete);
 
@@ -112,6 +120,7 @@ public:
 			std::cerr << "Failed to queue request for frame " << frameCount_ << std::endl;
 			return false;
 		}
+		request.release();
 
 		std::unique_lock<std::mutex> lock(frameMutex_);
 		if (!frameCondition_.wait_for(lock, std::chrono::seconds(3),
@@ -142,10 +151,12 @@ public:
 			camera_->stop();
 			camera_->requestCompleted.disconnect(this, &CameraSession::requestComplete);
 
+			unmapBuffers();
 			if (allocator_ && stream_) {
 				allocator_->free(stream_);
 			}
 			allocator_.reset();
+			stream_ = nullptr;
 			camera_->release();
 			camera_.reset();
 		}
@@ -157,6 +168,46 @@ public:
 	}
 
 private:
+	struct MappedPlane {
+		void* address = nullptr;
+		std::size_t length = 0;
+	};
+
+	struct MappedBuffer {
+		const libcamera::FrameBuffer* buffer = nullptr;
+		std::vector<MappedPlane> planes;
+	};
+
+	bool mapBuffers() {
+		for (const auto& buffer : allocator_->buffers(stream_)) {
+			MappedBuffer& mappedBuffer = mappedBuffers_.emplace_back();
+			mappedBuffer.buffer = buffer.get();
+
+			for (const auto& plane : buffer->planes()) {
+				void* address = mmap(nullptr, plane.length, PROT_READ, MAP_SHARED,
+									plane.fd.get(), plane.offset);
+				if (address == MAP_FAILED) {
+					std::cerr << "Failed to map a raw frame buffer plane." << std::endl;
+					unmapBuffers();
+					return false;
+				}
+				mappedBuffer.planes.push_back({ address, plane.length });
+			}
+		}
+		return true;
+	}
+
+	void unmapBuffers() {
+		for (const MappedBuffer& mappedBuffer : mappedBuffers_) {
+			for (const MappedPlane& plane : mappedBuffer.planes) {
+				if (plane.address != nullptr) {
+					munmap(plane.address, plane.length);
+				}
+			}
+		}
+		mappedBuffers_.clear();
+	}
+
 	void endFileUnlocked() {
 		if (outputFile_.is_open()) {
 			outputFile_.close();
@@ -185,17 +236,19 @@ private:
 			outputChunkIndex_ = chunkIndex;
 		}
 
-		const auto& buffer = bufferIt->second;
-		for (const auto& plane : buffer->planes()) {
-			void* mapped = mmap(nullptr, plane.length, PROT_READ, MAP_SHARED,
-								plane.fd.get(), plane.offset);
-			if (mapped == MAP_FAILED) {
-				std::cerr << "Failed to map a raw frame buffer plane." << std::endl;
-				return false;
-			}
-			const auto* bytes = static_cast<const std::uint8_t*>(mapped);
+		const auto* buffer = bufferIt->second;
+		auto mappedBufferIt = std::find_if(mappedBuffers_.begin(), mappedBuffers_.end(),
+			[buffer](const MappedBuffer& mappedBuffer) {
+				return mappedBuffer.buffer == buffer;
+			});
+		if (mappedBufferIt == mappedBuffers_.end()) {
+			std::cerr << "Completed request buffer was not mapped." << std::endl;
+			return false;
+		}
+
+		for (const MappedPlane& plane : mappedBufferIt->planes) {
+			const auto* bytes = static_cast<const std::uint8_t*>(plane.address);
 			outputFile_.write(reinterpret_cast<const char*>(bytes), plane.length);
-			munmap(mapped, plane.length);
 		}
 
 		return static_cast<bool>(outputFile_);
@@ -226,6 +279,7 @@ private:
 	std::condition_variable frameCondition_;
 	bool frameCaptured_ = false;
 	int frameCount_ = 0;
+	std::vector<MappedBuffer> mappedBuffers_;
 	std::ofstream outputFile_;
 	int outputChunkIndex_ = -1;
 };
