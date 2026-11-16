@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <cstring>
 #include <fstream>
@@ -10,6 +11,7 @@
 #include <condition_variable>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <sys/mman.h>
 #include <libcamera/libcamera.h>
@@ -88,7 +90,17 @@ public:
 		// Connect using the object pointer and member function
 		camera_->requestCompleted.connect(this, &CameraSession::requestComplete);
 
-		if (camera_->start() < 0) {
+		libcamera::ControlList startupControls(camera_->controls());
+		startupControls.set(libcamera::controls::AeEnable, false);
+		startupControls.set(libcamera::controls::ExposureTimeMode,
+							libcamera::controls::ExposureTimeModeManual);
+		startupControls.set(libcamera::controls::ExposureTime, exposureTimeUs_);
+		const std::array<int64_t, 2> startupFrameDurationLimits{
+			exposureTimeUs_, exposureTimeUs_ };
+		startupControls.set(libcamera::controls::FrameDurationLimits,
+							startupFrameDurationLimits);
+
+		if (camera_->start(&startupControls) < 0) {
 			std::cerr << "Failed to start camera." << std::endl;
 			close();
 			return false;
@@ -111,9 +123,19 @@ public:
 			return false;
 		}
 
+		request->controls().set(libcamera::controls::AeEnable, false);
+		request->controls().set(libcamera::controls::ExposureTimeMode,
+								libcamera::controls::ExposureTimeModeManual);
+		request->controls().set(libcamera::controls::ExposureTime, exposureTimeUs_);
+		const std::array<int64_t, 2> frameDurationLimits{
+			exposureTimeUs_, exposureTimeUs_ };
+		request->controls().set(libcamera::controls::FrameDurationLimits,
+								frameDurationLimits);
+
 		{
 			std::lock_guard<std::mutex> lock(frameMutex_);
 			frameCaptured_ = false;
+			captureSucceeded_ = false;
 		}
 
 		if (camera_->queueRequest(request.get()) < 0) {
@@ -126,6 +148,10 @@ public:
 		if (!frameCondition_.wait_for(lock, std::chrono::seconds(3),
 									  [this] { return frameCaptured_; })) {
 			std::cerr << "Timeout waiting for frame " << frameCount_ << std::endl;
+			return false;
+		}
+
+		if (!captureSucceeded_) {
 			return false;
 		}
 
@@ -258,7 +284,16 @@ private:
 		{
 			std::lock_guard<std::mutex> lock(frameMutex_);
 			if (request->status() == libcamera::Request::RequestComplete) {
-				saveRawFrame(request);
+				const auto exposureTime = request->metadata().get(libcamera::controls::ExposureTime);
+				if (!exposureTime) {
+					std::cerr << "Camera did not report the applied exposure time." << std::endl;
+				} else if (std::llabs(*exposureTime - exposureTimeUs_) > exposureToleranceUs_) {
+					std::cerr << "Camera applied an exposure of " << *exposureTime
+							  << " us instead of the requested " << exposureTimeUs_ << " us."
+							  << std::endl;
+				} else {
+					captureSucceeded_ = saveRawFrame(request);
+				}
 			}
 			frameCaptured_ = true;
 		}
@@ -275,10 +310,13 @@ private:
 	std::uint32_t height_ = 0;
 	std::uint32_t stride_ = 0;
 
-	std::mutex frameMutex_;
+	mutable std::mutex frameMutex_;
 	std::condition_variable frameCondition_;
 	bool frameCaptured_ = false;
+	bool captureSucceeded_ = false;
 	int frameCount_ = 0;
+	static constexpr int exposureTimeUs_ = 9000;
+	static constexpr int exposureToleranceUs_ = 100;
 	std::vector<MappedBuffer> mappedBuffers_;
 	std::ofstream outputFile_;
 	int outputChunkIndex_ = -1;

@@ -7,12 +7,12 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
 {
     public override bool IsInvalid => handle == IntPtr.Zero;
 
-    protected override bool ReleaseHandle()
+	protected override bool ReleaseHandle()
 	{
-		NativeMethods.Close(this);
+		NativeMethods.Close(handle);
 		NativeMethods.Destroy(handle);
-        return true;
-    }
+		return true;
+	}
 
     public static CameraSession Create()
 	{
@@ -63,6 +63,6 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial void Close(CameraSession session);
+		internal static partial void Close(IntPtr session);
 	}
 }
