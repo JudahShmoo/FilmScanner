@@ -4,6 +4,9 @@ internal class Frame
     private readonly byte[] content;
 	public Frame(byte[] rawContent)
 	{
+		if (rawContent.Length != 18580480)
+            throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
+        
 		ushort[] pixels  = Decode12Bit(RemoveRowPadding(rawContent));
 		content = new byte[pixels.Length * 2];
 		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
@@ -45,6 +48,7 @@ internal class Frame
 	{
         byte[] output = new byte[headerTemplate.Length];
 		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
+		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);
         BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
 		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
 		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
