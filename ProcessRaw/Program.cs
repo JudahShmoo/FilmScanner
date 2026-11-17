@@ -11,7 +11,7 @@ static IEnumerable<Frame> ReadFrames(string path, int chunkSizeBytes)
 		stream.ReadExactly(chunk);
 		yield return new Frame(chunk)
 		{
-			ColorFilterArray = new ColorFilterArray(ColorEnum.Blue, ColorEnum.Green, ColorEnum.Green, ColorEnum.Red),
+			ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
 			BitsPerSample = 16,
 			WhiteLevel = 0xFFFF
 		};
