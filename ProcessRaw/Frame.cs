@@ -1,8 +1,6 @@
 ﻿namespace ProcessRaw;
 internal class Frame
 {
-    const int imageOffset = 736;
-
     private readonly byte[] content;
 	public Frame(byte[] rawContent)
 	{
@@ -11,7 +9,9 @@ internal class Frame
 		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
 	}
 
-	private static ushort[] Decode12Bit(byte[] data)
+	private static readonly byte[] headerTemplate = File.ReadAllBytes("headerTemplate.bin");
+
+    private static ushort[] Decode12Bit(byte[] data)
 	{
 		ushort[] result = new ushort[data.Length / 3 * 2];
 
@@ -29,7 +29,7 @@ internal class Frame
 
 		return result;
 	}
-	static byte[] RemoveRowPadding(byte[] frame, int height = 3040, int stride = 6112, int usefulBytesPerRow = 6084)
+	private static byte[] RemoveRowPadding(byte[] frame, int height = 3040, int stride = 6112, int usefulBytesPerRow = 6084)
 	{
 		byte[] result = new byte[height * usefulBytesPerRow];
 		for (int row = 0; row < height; row++)
@@ -44,22 +44,21 @@ internal class Frame
 	private byte[] Header
 	{
 		get
-		{
-			byte[] template = File.ReadAllBytes("../../../../reference.dng");
-			BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(template, 0xC6);
-			BitConverter.GetBytes(BitsPerSample).CopyTo(template, 0x36);
-			BitConverter.GetBytes(WhiteLevel).CopyTo(template, 0x11A);
-			byte[] output = new byte[imageOffset];
-			Buffer.BlockCopy(template, 0, output, 0, imageOffset);
+        {
+            byte[] output = new byte[headerTemplate.Length];
+			Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
+            BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
+			BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
+			BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
 			return output;
 		}
 	}
 
 	public byte[] ToDNG()
 	{
-		byte[] output = new byte[imageOffset + content.Length];
-		Buffer.BlockCopy(Header, 0, output, 0, imageOffset);
-		Buffer.BlockCopy(content, 0, output, imageOffset, content.Length);
+		byte[] output = new byte[headerTemplate.Length + content.Length];
+		Buffer.BlockCopy(Header, 0, output, 0, headerTemplate.Length);
+		Buffer.BlockCopy(content, 0, output, headerTemplate.Length, content.Length);
 		return output;
 	}
 }
