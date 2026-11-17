@@ -43,8 +43,10 @@ internal class Frame
 	public required ColorFilterArray ColorFilterArray { get; set; }
 	public required ushort BitsPerSample { get; set; }
 	public required ushort WhiteLevel { get; set; }
+    public required float RedGain { get; set; }
+    public required float BlueGain { get; set; }
 
-	private byte[] BuildHeader()
+    private byte[] BuildHeader()
 	{
         byte[] output = new byte[headerTemplate.Length];
 		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
@@ -52,7 +54,14 @@ internal class Frame
         BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
 		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
 		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
-		return output;
+		const int scale = 10000;
+        BitConverter.GetBytes((int)(scale / RedGain)).CopyTo(output, 0x292); // red numerator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x29A); // green numerator
+		BitConverter.GetBytes((int)(scale / BlueGain)).CopyTo(output, 0x2A2); // blue numerator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x296); // red denominator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x29E); // green denominator
+        BitConverter.GetBytes(scale).CopyTo(output, 0x2A6); // blue denominator
+        return output;
 	}
 
 	public byte[] ToDNG()
