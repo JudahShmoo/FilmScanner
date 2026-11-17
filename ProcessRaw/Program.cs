@@ -19,8 +19,8 @@ static IEnumerable<Frame> ReadFrames(string path, int chunkSizeBytes)
 }
 
 const string filePath = "../../../../raw_chunk_0.bin";
-const string outputPath = "../../../../output.dng";
 const int chunkSize = 18580480;
 
-Frame frame = ReadFrames(filePath, chunkSize).First();
-File.WriteAllBytes(outputPath, frame.ToDNG());
+int frameIndex = 0;
+foreach (Frame frame in ReadFrames(filePath, chunkSize))
+    File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
