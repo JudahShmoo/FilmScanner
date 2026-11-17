@@ -41,23 +41,20 @@ internal class Frame
 	public required ushort BitsPerSample { get; set; }
 	public required ushort WhiteLevel { get; set; }
 
-	private byte[] Header
+	private byte[] BuildHeader()
 	{
-		get
-        {
-            byte[] output = new byte[headerTemplate.Length];
-			Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
-            BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
-			BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
-			BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
-			return output;
-		}
+        byte[] output = new byte[headerTemplate.Length];
+		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
+        BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
+		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
+		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
+		return output;
 	}
 
 	public byte[] ToDNG()
 	{
 		byte[] output = new byte[headerTemplate.Length + content.Length];
-		Buffer.BlockCopy(Header, 0, output, 0, headerTemplate.Length);
+		Buffer.BlockCopy(BuildHeader(), 0, output, 0, headerTemplate.Length);
 		Buffer.BlockCopy(content, 0, output, headerTemplate.Length, content.Length);
 		return output;
 	}
