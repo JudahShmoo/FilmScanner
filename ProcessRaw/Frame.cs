@@ -1,12 +1,12 @@
 ﻿namespace ProcessRaw;
 internal class Frame
 {
-    private readonly byte[] content;
+	private readonly byte[] content;
 	public Frame(byte[] rawContent)
 	{
 		if (rawContent.Length != 18580480)
-            throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
-        
+			throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
+		
 		ushort[] pixels  = Decode12Bit(RemoveRowPadding(rawContent));
 		content = new byte[pixels.Length * 2];
 		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
@@ -14,7 +14,7 @@ internal class Frame
 
 	private static readonly byte[] headerTemplate = File.ReadAllBytes("headerTemplate.bin");
 
-    private static ushort[] Decode12Bit(byte[] data)
+	private static ushort[] Decode12Bit(byte[] data)
 	{
 		ushort[] result = new ushort[data.Length / 3 * 2];
 
@@ -43,25 +43,25 @@ internal class Frame
 	public required ColorFilterArray ColorFilterArray { get; set; }
 	public required ushort BitsPerSample { get; set; }
 	public required ushort WhiteLevel { get; set; }
-    public required float RedGain { get; set; }
-    public required float BlueGain { get; set; }
+	public required float RedGain { get; set; }
+	public required float BlueGain { get; set; }
 
-    private byte[] BuildHeader()
+	private byte[] BuildHeader()
 	{
-        byte[] output = new byte[headerTemplate.Length];
+		byte[] output = new byte[headerTemplate.Length];
 		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
 		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);
-        BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
+		BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
 		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
 		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
 		const int scale = 10000;
-        BitConverter.GetBytes((int)(scale / RedGain)).CopyTo(output, 0x292); // red numerator
+		BitConverter.GetBytes((int)(scale / RedGain)).CopyTo(output, 0x292); // red numerator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x29A); // green numerator
 		BitConverter.GetBytes((int)(scale / BlueGain)).CopyTo(output, 0x2A2); // blue numerator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x296); // red denominator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x29E); // green denominator
-        BitConverter.GetBytes(scale).CopyTo(output, 0x2A6); // blue denominator
-        return output;
+		BitConverter.GetBytes(scale).CopyTo(output, 0x2A6); // blue denominator
+		return output;
 	}
 
 	public byte[] ToDNG()

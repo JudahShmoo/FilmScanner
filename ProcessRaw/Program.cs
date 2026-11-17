@@ -15,9 +15,9 @@ static IEnumerable<Frame> ReadFrames(string path, int chunkSizeBytes)
 			BitsPerSample = 16,
 			WhiteLevel = 0xFFFF,
 
-            RedGain = 2.3f,
-            BlueGain = 1.9f
-        };
+			RedGain = 2.3f,
+			BlueGain = 1.9f
+		};
 	}
 }
 
@@ -26,4 +26,4 @@ const int chunkSize = 18580480;
 
 int frameIndex = 0;
 foreach (Frame frame in ReadFrames(filePath, chunkSize))
-    File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
+	File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
