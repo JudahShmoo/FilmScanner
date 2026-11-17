@@ -1,0 +1,65 @@
+﻿namespace ProcessRaw;
+internal class Frame
+{
+    const int imageOffset = 736;
+
+    private readonly byte[] content;
+	public Frame(byte[] rawContent)
+	{
+		ushort[] pixels  = Decode12Bit(RemoveRowPadding(rawContent));
+		content = new byte[pixels.Length * 2];
+		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
+	}
+
+	private static ushort[] Decode12Bit(byte[] data)
+	{
+		ushort[] result = new ushort[data.Length / 3 * 2];
+
+		int output = 0;
+
+		for (int i = 0; i + 2 < data.Length; i += 3)
+		{
+			byte b0 = data[i];
+			byte b1 = data[i + 1];
+			byte b2 = data[i + 2];
+
+			result[output++] = (ushort)((b0 << 4) | (b2 & 0x0F));
+			result[output++] = (ushort)((b1 << 4) | (b2 >> 4));
+		}
+
+		return result;
+	}
+	static byte[] RemoveRowPadding(byte[] frame, int height = 3040, int stride = 6112, int usefulBytesPerRow = 6084)
+	{
+		byte[] result = new byte[height * usefulBytesPerRow];
+		for (int row = 0; row < height; row++)
+			Buffer.BlockCopy(frame, row * stride, result, row * usefulBytesPerRow, usefulBytesPerRow);
+		return result;
+	}
+
+	public required ColorFilterArray ColorFilterArray { get; set; }
+	public required ushort BitsPerSample { get; set; }
+	public required ushort WhiteLevel { get; set; }
+
+	private byte[] Header
+	{
+		get
+		{
+			byte[] template = File.ReadAllBytes("../../../../reference.dng");
+			BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(template, 0xC6);
+			BitConverter.GetBytes(BitsPerSample).CopyTo(template, 0x36);
+			BitConverter.GetBytes(WhiteLevel).CopyTo(template, 0x11A);
+			byte[] output = new byte[imageOffset];
+			Buffer.BlockCopy(template, 0, output, 0, imageOffset);
+			return output;
+		}
+	}
+
+	public byte[] ToDNG()
+	{
+		byte[] output = new byte[imageOffset + content.Length];
+		Buffer.BlockCopy(Header, 0, output, 0, imageOffset);
+		Buffer.BlockCopy(content, 0, output, imageOffset, content.Length);
+		return output;
+	}
+}
