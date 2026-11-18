@@ -31,6 +31,9 @@ const int chunkSize = 18580480;
 //foreach (Frame frame in ReadFrames(filePath, chunkSize))
 //	File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
 
+// Create single dng
+File.WriteAllBytes("single_frame.dng", ReadFrames(filePath, chunkSize).First().ToDNG());
+
 // Create preview image from the first frame and save it as PNG
 Frame firstFrame = ReadFrames(filePath, chunkSize).First();
 File.WriteAllBytes("preview.png", firstFrame.ToPng());
