@@ -18,7 +18,6 @@
 
 extern "C"
 {
-	typedef void(*FrameCallback)(const uint8_t* data, int size, int width, int height);
 	CameraSessionHandle* camera_session_create();
 	void camera_session_destroy(CameraSessionHandle* session);
 	int camera_session_initialize(CameraSessionHandle* session);
@@ -35,18 +34,31 @@ public:
 
 	~CameraSession() {
 		close();
+		cm_.reset();
 	}
 
 	bool initialize() {
+		if (!cm_) {
+			cm_ = std::make_unique<libcamera::CameraManager>();
+		}
+		if (initialized_) {
+			return true;
+		}
+
 		int ret = cm_->start();
 		if (ret) {
 			std::cerr << "Failed to start camera manager: " << std::strerror(-ret) << std::endl;
 			return false;
 		}
+		initialized_ = true;
 		return true;
 	}
 
 	bool open() {
+		if (!cm_ || !initialized_ || camera_) {
+			return false;
+		}
+
 		auto rawCameras = cm_->cameras();
 		if (rawCameras.empty()) {
 			std::cerr << "No cameras found." << std::endl;
@@ -66,7 +78,11 @@ public:
 			return false;
 		}
 
-		config->validate();
+		if (config->validate() == libcamera::CameraConfiguration::Invalid) {
+			std::cerr << "Invalid camera configuration." << std::endl;
+			camera_->release();
+			return false;
+		}
 		if (camera_->configure(config.get()) < 0) {
 			std::cerr << "Failed to configure camera." << std::endl;
 			camera_->release();
@@ -124,7 +140,15 @@ public:
 
 	void close() {
 		if (camera_) {
-			camera_->stop();
+			if (streaming_)
+			{
+				stopStreaming();
+			}
+			else
+			{
+				camera_->stop();
+				requests_.clear();
+			}
 			camera_->requestCompleted.disconnect(this, &CameraSession::requestComplete);
 
 			unmapBuffers();
@@ -137,9 +161,9 @@ public:
 			camera_.reset();
 		}
 
-		if (cm_) {
+		if (cm_ && initialized_) {
 			cm_->stop();
-			cm_.reset();
+			initialized_ = false;
 		}
 	}
 
@@ -151,41 +175,49 @@ public:
 
 	bool startStreaming()
 	{
-		if (!camera_ || !stream_)
+		if (!camera_ || !stream_ || streaming_)
 		{
 			return false;
 		}
 
+		streaming_ = true;
 		const auto& buffers = allocator_->buffers(stream_);
-
 		for (const auto& buffer : buffers)
 		{
-			auto request = camera_->createRequest();
-
-			if (!request)
+			if (!queueBuffer(buffer.get()))
 			{
+				stopStreaming();
 				return false;
 			}
-
-			if (request->addBuffer(stream_, buffer.get()) < 0)
-			{
-				return false;
-			}
-
-			if (camera_->queueRequest(request.get()) < 0)
-			{
-				return false;
-			}
-
-			requests_.push_back(
-				std::move(request));
 		}
 
-		streaming_ = true;
 		return true;
 	}
 
-private:
+	private:
+	bool queueBuffer(libcamera::FrameBuffer* buffer)
+	{
+		auto request = camera_->createRequest();
+		if (!request || request->addBuffer(stream_, buffer) < 0 ||
+			camera_->queueRequest(request.get()) < 0)
+		{
+			return false;
+		}
+
+		requests_.push_back(std::move(request));
+		return true;
+	}
+
+	void stopStreaming()
+	{
+		if (camera_ && streaming_)
+		{
+			camera_->stop();
+		}
+		requests_.clear();
+		streaming_ = false;
+	}
+
 	struct MappedPlane {
 		void* address = nullptr;
 		std::size_t length = 0;
@@ -252,20 +284,16 @@ private:
 			return;
 		}
 
-		if (callback_)
+		if (callback_ && !mappedBufferIt->planes.empty())
 		{
-			for (const auto& plane : mappedBufferIt->planes)
-			{
-				const auto &metadata = buffer->metadata().planes[0];
-				callback_(
-					static_cast<const uint8_t*>(plane.address),
-					static_cast<int>(plane.length),
-					static_cast<int>(width_),
-					static_cast<int>(height_));
-			}
+			const auto& plane = mappedBufferIt->planes.front();
+			callback_(
+				static_cast<const uint8_t*>(plane.address),
+				static_cast<int>(plane.length),
+				static_cast<int>(width_),
+				static_cast<int>(height_));
 		}
 		request->reuse(libcamera::Request::ReuseBuffers);
-
 		camera_->queueRequest(request);
 	}
 
@@ -281,11 +309,10 @@ private:
 
 	FrameCallback callback_ = nullptr;
 	std::vector<std::unique_ptr<libcamera::Request>> requests_;
-	int frameCount_ = 0;
+	bool initialized_ = false;
 	bool streaming_ = false;
 
 	static constexpr int exposureTimeUs_ = 9000;
-	static constexpr int exposureToleranceUs_ = 100;
 	std::vector<MappedBuffer> mappedBuffers_;
 };
 

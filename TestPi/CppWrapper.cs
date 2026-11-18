@@ -3,32 +3,48 @@ using System.Runtime.InteropServices;
 
 namespace TestPi;
 
-internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHandle: true)
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+internal delegate void FrameCallback(nint data, int size, int width, int height);
+
+internal sealed partial class CameraSession : SafeHandle
 {
-    public override bool IsInvalid => handle == IntPtr.Zero;
+	private FrameCallback? callback;
+
+	private CameraSession(IntPtr handle) : base(handle, ownsHandle: true)
+	{
+	}
+
+	public override bool IsInvalid => handle == IntPtr.Zero;
 
 	protected override bool ReleaseHandle()
 	{
 		NativeMethods.Close(handle);
+		callback = null;
 		NativeMethods.Destroy(handle);
 		return true;
 	}
 
-    public static CameraSession Create()
+	public static CameraSession Create()
 	{
-		CameraSession handle = NativeMethods.Create();
-		if (handle.IsInvalid)
+		IntPtr nativeHandle = NativeMethods.Create();
+		if (nativeHandle == IntPtr.Zero)
 		{
-			handle.Dispose();
 			throw new InvalidOperationException("Failed to create the camera session.");
 		}
-		return handle;
+
+		return new CameraSession(nativeHandle);
 	}
 
-    public void Initialize() => EnsureSuccess(NativeMethods.Initialize(this), "initialize the camera manager");
-    public void Open() => EnsureSuccess(NativeMethods.Open(this), "open the camera");
-	public void CaptureFrame() => EnsureSuccess(NativeMethods.CaptureFrame(this), "capture a frame");
-	public void EndFile() => NativeMethods.EndFile(this);
+	public void Initialize() => EnsureSuccess(NativeMethods.Initialize(this), "initialize the camera manager");
+	public void Open() => EnsureSuccess(NativeMethods.Open(this), "open the camera");
+	public void SetCallback(FrameCallback? callback)
+	{
+		EnsureSuccess(NativeMethods.SetCallback(this, callback), "set the frame callback");
+		this.callback = callback;
+	}
+
+	public void StartStreaming() =>
+		EnsureSuccess(NativeMethods.StartStreaming(this), "start camera streaming");
 
 	private static void EnsureSuccess(int result, string operation)
 	{
@@ -43,7 +59,7 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_create")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial CameraSession Create();
+		internal static partial IntPtr Create();
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_initialize")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
@@ -53,13 +69,15 @@ internal sealed partial class CameraSession() : SafeHandle(IntPtr.Zero, ownsHand
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int Open(CameraSession session);
 
-		[LibraryImport("CameraHelper", EntryPoint = "camera_session_capture_frame")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_set_callback")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial int CaptureFrame(CameraSession session);
+		internal static partial int SetCallback(
+			CameraSession session,
+			[MarshalAs(UnmanagedType.FunctionPtr)] FrameCallback? callback);
 
-		[LibraryImport("CameraHelper", EntryPoint = "camera_session_end_file")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_start_streaming")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial void EndFile(CameraSession session);
+		internal static partial int StartStreaming(CameraSession session);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

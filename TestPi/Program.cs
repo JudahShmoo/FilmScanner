@@ -3,10 +3,7 @@
 using CameraSession camera = CameraSession.Create();
 camera.Initialize();
 camera.Open();
+camera.StartStreaming();
 
-const int totalPhotos = 125;
-for (int photoIndex = 1; photoIndex <= totalPhotos; photoIndex++)
-{
-	Console.WriteLine($"Taking photo {photoIndex} of {totalPhotos}...");
-	camera.CaptureFrame();
-}
+Console.WriteLine("Camera streaming. Press Enter to stop...");
+Console.ReadLine();
