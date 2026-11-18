@@ -17,5 +17,5 @@ CAMERA_HELPER_API void camera_session_destroy(CameraSessionHandle* session);
 CAMERA_HELPER_API int camera_session_initialize(CameraSessionHandle* session);
 CAMERA_HELPER_API int camera_session_open(CameraSessionHandle* session);
 CAMERA_HELPER_API int camera_session_set_callback(CameraSessionHandle* session, FrameCallback callback);
-CAMERA_HELPER_API int camera_session_start_streaming(CameraSessionHandle* session);
+CAMERA_HELPER_API int camera_session_capture_frame(CameraSessionHandle* session);
 CAMERA_HELPER_API void camera_session_close(CameraSessionHandle* session);

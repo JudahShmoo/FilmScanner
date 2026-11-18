@@ -9,11 +9,7 @@ internal delegate void FrameCallback(nint data, int size, int width, int height)
 internal sealed partial class CameraSession : SafeHandle
 {
 	private FrameCallback? callback;
-
-	private CameraSession(IntPtr handle) : base(handle, ownsHandle: true)
-	{
-	}
-
+	private CameraSession(IntPtr handle) : base(handle, ownsHandle: true) { }
 	public override bool IsInvalid => handle == IntPtr.Zero;
 
 	protected override bool ReleaseHandle()
@@ -43,8 +39,7 @@ internal sealed partial class CameraSession : SafeHandle
 		this.callback = callback;
 	}
 
-	public void StartStreaming() =>
-		EnsureSuccess(NativeMethods.StartStreaming(this), "start camera streaming");
+	public void CaptureFrame() => EnsureSuccess(NativeMethods.CaptureFrame(this), "capture a frame");
 
 	private static void EnsureSuccess(int result, string operation)
 	{
@@ -71,13 +66,11 @@ internal sealed partial class CameraSession : SafeHandle
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_set_callback")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial int SetCallback(
-			CameraSession session,
-			[MarshalAs(UnmanagedType.FunctionPtr)] FrameCallback? callback);
+		internal static partial int SetCallback(CameraSession session, [MarshalAs(UnmanagedType.FunctionPtr)] FrameCallback? callback);
 
-		[LibraryImport("CameraHelper", EntryPoint = "camera_session_start_streaming")]
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_capture_frame")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
-		internal static partial int StartStreaming(CameraSession session);
+		internal static partial int CaptureFrame(CameraSession session);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
