@@ -1,4 +1,6 @@
-﻿namespace ProcessRaw;
+﻿using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
+namespace ProcessRaw;
 internal class Frame
 {
 	private readonly byte[] content;
@@ -70,5 +72,50 @@ internal class Frame
 		Buffer.BlockCopy(BuildHeader(), 0, output, 0, headerTemplate.Length);
 		Buffer.BlockCopy(content, 0, output, headerTemplate.Length, content.Length);
 		return output;
+	}
+
+	public byte[] ToPng()
+	{
+		const int rawWidth = 4056;
+		const int rawHeight = 3040;
+
+		const int previewWidth = rawWidth / 2;
+		const int previewHeight = rawHeight / 2;
+
+		ushort[] pixels = new ushort[content.Length / 2];
+		Buffer.BlockCopy(content, 0, pixels, 0, content.Length);
+
+		using Image<Rgb24> image = new(previewWidth, previewHeight);
+
+		for (int y = 0; y < rawHeight; y += 2)
+		{
+			int previewY = y / 2;
+
+			for (int x = 0; x < rawWidth; x += 2)
+			{
+				int previewX = x / 2;
+
+				ushort b = pixels[y * rawWidth + x];
+				ushort g1 = pixels[y * rawWidth + x + 1];
+				ushort g2 = pixels[(y + 1) * rawWidth + x];
+				ushort r = pixels[(y + 1) * rawWidth + x + 1];
+
+				ushort g = (ushort)((g1 + g2) / 2);
+
+				const int blackLevel = 256;
+
+				float scale = (255f / ((WhiteLevel >> 4) - blackLevel)) * 4f;
+
+				image[previewX, previewY] = new Rgb24(
+					(byte)Math.Clamp((int)((r - blackLevel) * scale * RedGain), 0, 255),
+					(byte)Math.Clamp((int)((g - blackLevel) * scale * 1.0f), 0, 255),
+					(byte)Math.Clamp((int)((b - blackLevel) * scale * BlueGain), 0, 255)
+				);
+			}
+		}
+
+		using MemoryStream ms = new();
+		image.SaveAsPng(ms);
+		return ms.ToArray();
 	}
 }

@@ -24,6 +24,12 @@ static IEnumerable<Frame> ReadFrames(string path, int chunkSizeBytes)
 const string filePath = "../../../../raw_chunk_0.bin";
 const int chunkSize = 18580480;
 
-int frameIndex = 0;
-foreach (Frame frame in ReadFrames(filePath, chunkSize))
-	File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
+
+// Exploading the raw file into frames and saving them as DNG files
+//int frameIndex = 0;
+//foreach (Frame frame in ReadFrames(filePath, chunkSize))
+//	File.WriteAllBytes($"frame_{frameIndex++}.dng", frame.ToDNG());
+
+// Create preview image from the first frame and save it as PNG
+Frame firstFrame = ReadFrames(filePath, chunkSize).First();
+File.WriteAllBytes("preview.png", firstFrame.ToPng());
