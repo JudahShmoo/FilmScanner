@@ -45,6 +45,7 @@ internal class Frame
 	public required ColorFilterArray ColorFilterArray { get; set; }
 	public required ushort BitsPerSample { get; set; }
 	public required ushort WhiteLevel { get; set; }
+	public required ushort BlackLevel { get; set; }
 	public required float RedGain { get; set; }
 	public required float BlueGain { get; set; }
 
@@ -52,17 +53,34 @@ internal class Frame
 	{
 		byte[] output = new byte[headerTemplate.Length];
 		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
-		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);
-		BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
-		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
-		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
 		const int scale = 10000;
+
+		// colour gains
 		BitConverter.GetBytes((int)(scale / RedGain)).CopyTo(output, 0x292); // red numerator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x29A); // green numerator
 		BitConverter.GetBytes((int)(scale / BlueGain)).CopyTo(output, 0x2A2); // blue numerator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x296); // red denominator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x29E); // green denominator
 		BitConverter.GetBytes(scale).CopyTo(output, 0x2A6); // blue denominator
+
+		// black level
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B2);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B4);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B6);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B8);
+
+		// white level
+		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
+
+		// content length
+		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);
+
+		// cfa pattern
+		BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
+
+		// bits per sample
+		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
+
 		return output;
 	}
 
@@ -102,14 +120,12 @@ internal class Frame
 
 				ushort g = (ushort)((g1 + g2) / 2);
 
-				const int blackLevel = 256;
-
-				float scale = (255f / ((WhiteLevel >> 4) - blackLevel)) * 4f;
+				float scale = (255f / ((WhiteLevel >> 4) - BlackLevel)) * 4f;
 
 				image[previewX, previewY] = new Rgb24(
-					(byte)Math.Clamp((int)((r - blackLevel) * scale * RedGain), 0, 255),
-					(byte)Math.Clamp((int)((g - blackLevel) * scale * 1.0f), 0, 255),
-					(byte)Math.Clamp((int)((b - blackLevel) * scale * BlueGain), 0, 255)
+					(byte)Math.Clamp((int)((r - BlackLevel) * scale * RedGain), 0, 255),
+					(byte)Math.Clamp((int)((g - BlackLevel) * scale * 1.0f), 0, 255),
+					(byte)Math.Clamp((int)((b - BlackLevel) * scale * BlueGain), 0, 255)
 				);
 			}
 		}

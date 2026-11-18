@@ -13,6 +13,7 @@ static IEnumerable<Frame> ReadFrames(string path, int chunkSizeBytes)
 		{
 			ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
 			BitsPerSample = 16,
+			BlackLevel = 0x100,
 			WhiteLevel = 0xFFFF,
 
 			RedGain = 2.3f,
