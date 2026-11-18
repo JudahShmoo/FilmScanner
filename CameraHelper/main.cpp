@@ -16,6 +16,18 @@
 #include <sys/mman.h>
 #include <libcamera/libcamera.h>
 
+extern "C"
+{
+	typedef void(*FrameCallback)(const uint8_t* data, int size, int width, int height);
+	CameraSessionHandle* camera_session_create();
+	void camera_session_destroy(CameraSessionHandle* session);
+	int camera_session_initialize(CameraSessionHandle* session);
+	int camera_session_open(CameraSessionHandle* session);
+	int camera_session_set_callback(CameraSessionHandle* session, FrameCallback callback);
+	int camera_session_start_streaming(CameraSessionHandle* session);
+	void camera_session_close(CameraSessionHandle* session);
+}
+
 class CameraSession {
 public:
 	CameraSession() : cm_(std::make_unique<libcamera::CameraManager>()) {
@@ -110,69 +122,7 @@ public:
 		return true;
 	}
 
-	bool captureFrame() {
-		const auto& buffers = allocator_->buffers(stream_);
-		if (buffers.empty()) {
-			std::cerr << "No frame buffers are available." << std::endl;
-			return false;
-		}
-
-		std::unique_ptr<libcamera::Request> request = camera_->createRequest();
-		if (!request || request->addBuffer(stream_, buffers[0].get()) < 0) {
-			std::cerr << "Failed to create request for frame " << frameCount_ << std::endl;
-			return false;
-		}
-
-		request->controls().set(libcamera::controls::AeEnable, false);
-		request->controls().set(libcamera::controls::ExposureTimeMode,
-								libcamera::controls::ExposureTimeModeManual);
-		request->controls().set(libcamera::controls::ExposureTime, exposureTimeUs_);
-		const std::array<int64_t, 2> frameDurationLimits{
-			exposureTimeUs_, exposureTimeUs_ };
-		request->controls().set(libcamera::controls::FrameDurationLimits,
-								frameDurationLimits);
-
-		{
-			std::lock_guard<std::mutex> lock(frameMutex_);
-			frameCaptured_ = false;
-			captureSucceeded_ = false;
-		}
-
-		if (camera_->queueRequest(request.get()) < 0) {
-			std::cerr << "Failed to queue request for frame " << frameCount_ << std::endl;
-			return false;
-		}
-		request.release();
-
-		std::unique_lock<std::mutex> lock(frameMutex_);
-		if (!frameCondition_.wait_for(lock, std::chrono::seconds(3),
-									  [this] { return frameCaptured_; })) {
-			std::cerr << "Timeout waiting for frame " << frameCount_ << std::endl;
-			return false;
-		}
-
-		if (!captureSucceeded_) {
-			return false;
-		}
-
-		std::cout << "Successfully captured frame #" << frameCount_ << std::endl;
-		frameCount_++;
-		return true;
-	}
-
-	int getFrameCount() const {
-		std::lock_guard<std::mutex> lock(frameMutex_);
-		return frameCount_;
-	}
-
-	void endFile() {
-		std::lock_guard<std::mutex> lock(frameMutex_);
-		endFileUnlocked();
-	}
-
 	void close() {
-		endFile();
-
 		if (camera_) {
 			camera_->stop();
 			camera_->requestCompleted.disconnect(this, &CameraSession::requestComplete);
@@ -191,6 +141,48 @@ public:
 			cm_->stop();
 			cm_.reset();
 		}
+	}
+
+	bool setCallback(FrameCallback callback)
+	{
+		callback_ = callback;
+		return true;
+	}
+
+	bool startStreaming()
+	{
+		if (!camera_ || !stream_)
+		{
+			return false;
+		}
+
+		const auto& buffers = allocator_->buffers(stream_);
+
+		for (const auto& buffer : buffers)
+		{
+			auto request = camera_->createRequest();
+
+			if (!request)
+			{
+				return false;
+			}
+
+			if (request->addBuffer(stream_, buffer.get()) < 0)
+			{
+				return false;
+			}
+
+			if (camera_->queueRequest(request.get()) < 0)
+			{
+				return false;
+			}
+
+			requests_.push_back(
+				std::move(request));
+		}
+
+		streaming_ = true;
+		return true;
 	}
 
 private:
@@ -234,70 +226,47 @@ private:
 		mappedBuffers_.clear();
 	}
 
-	void endFileUnlocked() {
-		if (outputFile_.is_open()) {
-			outputFile_.close();
+	void requestComplete(libcamera::Request* request)
+	{
+		if (request->status() != libcamera::Request::RequestComplete)
+		{
+			return;
 		}
-		outputFile_.clear();
-		outputChunkIndex_ = -1;
-	}
 
-	bool saveRawFrame(libcamera::Request* request) {
 		auto bufferIt = request->buffers().find(stream_);
-		if (bufferIt == request->buffers().end()) {
-			std::cerr << "Completed request did not contain the raw stream buffer." << std::endl;
-			return false;
-		}
 
-		const int chunkIndex = frameCount_ / 100;
-		if (!outputFile_.is_open() || outputChunkIndex_ != chunkIndex) {
-			endFileUnlocked();
-
-			const std::string chunkFilename = "raw_chunk_" + std::to_string(chunkIndex) + ".bin";
-			outputFile_.open(chunkFilename, std::ios::binary | std::ios::app);
-			if (!outputFile_) {
-				std::cerr << "Failed to open " << chunkFilename << " for writing." << std::endl;
-				return false;
-			}
-			outputChunkIndex_ = chunkIndex;
+		if (bufferIt == request->buffers().end())
+		{
+			return;
 		}
 
 		const auto* buffer = bufferIt->second;
-		auto mappedBufferIt = std::find_if(mappedBuffers_.begin(), mappedBuffers_.end(),
-			[buffer](const MappedBuffer& mappedBuffer) {
-				return mappedBuffer.buffer == buffer;
-			});
-		if (mappedBufferIt == mappedBuffers_.end()) {
-			std::cerr << "Completed request buffer was not mapped." << std::endl;
-			return false;
-		}
 
-		for (const MappedPlane& plane : mappedBufferIt->planes) {
-			const auto* bytes = static_cast<const std::uint8_t*>(plane.address);
-			outputFile_.write(reinterpret_cast<const char*>(bytes), plane.length);
-		}
-
-		return static_cast<bool>(outputFile_);
-	}
-
-	void requestComplete(libcamera::Request* request) {
+		auto mappedBufferIt = std::find_if(mappedBuffers_.begin(), mappedBuffers_.end(), [buffer](const MappedBuffer& mb)
 		{
-			std::lock_guard<std::mutex> lock(frameMutex_);
-			if (request->status() == libcamera::Request::RequestComplete) {
-				const auto exposureTime = request->metadata().get(libcamera::controls::ExposureTime);
-				if (!exposureTime) {
-					std::cerr << "Camera did not report the applied exposure time." << std::endl;
-				} else if (std::llabs(*exposureTime - exposureTimeUs_) > exposureToleranceUs_) {
-					std::cerr << "Camera applied an exposure of " << *exposureTime
-							  << " us instead of the requested " << exposureTimeUs_ << " us."
-							  << std::endl;
-				} else {
-					captureSucceeded_ = saveRawFrame(request);
-				}
-			}
-			frameCaptured_ = true;
+			return mb.buffer == buffer;
+		});
+
+		if (mappedBufferIt == mappedBuffers_.end())
+		{
+			return;
 		}
-		frameCondition_.notify_one();
+
+		if (callback_)
+		{
+			for (const auto& plane : mappedBufferIt->planes)
+			{
+				const auto &metadata = buffer->metadata().planes[0];
+				callback_(
+					static_cast<const uint8_t*>(plane.address),
+					static_cast<int>(plane.length),
+					static_cast<int>(width_),
+					static_cast<int>(height_));
+			}
+		}
+		request->reuse(libcamera::Request::ReuseBuffers);
+
+		camera_->queueRequest(request);
 	}
 
 	std::unique_ptr<libcamera::CameraManager> cm_;
@@ -310,16 +279,14 @@ private:
 	std::uint32_t height_ = 0;
 	std::uint32_t stride_ = 0;
 
-	mutable std::mutex frameMutex_;
-	std::condition_variable frameCondition_;
-	bool frameCaptured_ = false;
-	bool captureSucceeded_ = false;
+	FrameCallback callback_ = nullptr;
+	std::vector<std::unique_ptr<libcamera::Request>> requests_;
 	int frameCount_ = 0;
+	bool streaming_ = false;
+
 	static constexpr int exposureTimeUs_ = 9000;
 	static constexpr int exposureToleranceUs_ = 100;
 	std::vector<MappedBuffer> mappedBuffers_;
-	std::ofstream outputFile_;
-	int outputChunkIndex_ = -1;
 };
 
 struct CameraSessionHandle {
@@ -342,22 +309,18 @@ int camera_session_open(CameraSessionHandle* session) {
 	return session != nullptr && session->session.open() ? 1 : 0;
 }
 
-int camera_session_capture_frame(CameraSessionHandle* session) {
-	return session != nullptr && session->session.captureFrame() ? 1 : 0;
-}
-
-int camera_session_get_frame_count(CameraSessionHandle* session) {
-	return session != nullptr ? session->session.getFrameCount() : 0;
-}
-
-void camera_session_end_file(CameraSessionHandle* session) {
-	if (session != nullptr) {
-		session->session.endFile();
-	}
-}
-
 void camera_session_close(CameraSessionHandle* session) {
 	if (session != nullptr) {
 		session->session.close();
 	}
+}
+
+int camera_session_set_callback(CameraSessionHandle* session, FrameCallback callback)
+{
+	return session != nullptr && session->session.setCallback(callback) ? 1 : 0;
+}
+
+int camera_session_start_streaming(CameraSessionHandle* session)
+{
+	return session != nullptr && session->session.startStreaming() ? 1 : 0;
 }
