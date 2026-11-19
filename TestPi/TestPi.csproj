@@ -15,13 +15,23 @@
 	</PropertyGroup>
 
 	<Target Name="BuildCameraHelperOnPi" BeforeTargets="DeployToPi">
-		<Exec Command='ssh $(PiSshOptions) "$(PiHost)" "mkdir -p $(PiDirectory)/CameraHelper"' />
-		<Exec Command='scp $(PiSshOptions) "$(CameraHelperSource)\CMakeLists.txt" "$(CameraHelperSource)\camera_helper.h" "$(CameraHelperSource)\main.cpp" "$(PiHost):$(PiDirectory)/CameraHelper/"' />
-		<Exec Command='ssh $(PiSshOptions) "$(PiHost)" "cmake -S $(PiDirectory)/CameraHelper -B $(CameraHelperBuildDirectory) -DCMAKE_BUILD_TYPE=Release &amp;&amp; cmake --build $(CameraHelperBuildDirectory) --config Release"' />
-		<Exec Command='scp $(PiSshOptions) "$(PiHost):$(CameraHelperBuildDirectory)/libCameraHelper.so" "$(TargetDir)CameraHelper.so"' />
+		<Exec Command="ssh $(PiSshOptions) &quot;$(PiHost)&quot; &quot;mkdir -p $(PiDirectory)/CameraHelper&quot;" />
+		<Exec Command="scp $(PiSshOptions) &quot;$(CameraHelperSource)\CMakeLists.txt&quot; &quot;$(CameraHelperSource)\camera_helper.h&quot; &quot;$(CameraHelperSource)\main.cpp&quot; &quot;$(PiHost):$(PiDirectory)/CameraHelper/&quot;" />
+		<Exec Command="ssh $(PiSshOptions) &quot;$(PiHost)&quot; &quot;cmake -S $(PiDirectory)/CameraHelper -B $(CameraHelperBuildDirectory) -DCMAKE_BUILD_TYPE=Release &amp;&amp; cmake --build $(CameraHelperBuildDirectory) --config Release&quot;" />
+		<Exec Command="scp $(PiSshOptions) &quot;$(PiHost):$(CameraHelperBuildDirectory)/libCameraHelper.so&quot; &quot;$(TargetDir)CameraHelper.so&quot;" />
 	</Target>
 
 	<Target Name="DeployToPi" AfterTargets="Build">
-		<Exec Command='scp $(PiSshOptions) -r "$(TargetDir)*" "$(PiHost):$(PiDirectory)/"' />
+		<Exec Command="scp $(PiSshOptions) -r &quot;$(TargetDir)*&quot; &quot;$(PiHost):$(PiDirectory)/&quot;" />
 	</Target>
+
+	<ItemGroup>
+	  <PackageReference Include="SixLabors.ImageSharp" Version="4.1.3" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="headerTemplate.bin">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 </Project>
