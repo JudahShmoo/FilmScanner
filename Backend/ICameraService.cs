@@ -1,5 +1,5 @@
 ﻿namespace Backend;
 public interface ICameraService
 {
-	byte[] CaptureImage();
+	Task<byte[]> CaptureImage();
 }

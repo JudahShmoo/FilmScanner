@@ -1,10 +1,9 @@
-using Backend;
-using Backend.DummyServices;
+using Backend.Camera;
 using System.Net.WebSockets;
 using WS = Backend.WebSocketManager;
 using static Backend.ArduinoManager;
 
-ICameraService cameraService = new CameraService();
+CameraService cameraService = new();
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app = builder.Build();
@@ -25,9 +24,9 @@ app.Map("/ws", async context =>
 
 OnScanStopped += WS.StopScan;
 
-OnNewFrame += () =>
+OnNewFrame += async () =>
 {
-	byte[] imageData = cameraService.CaptureImage();
+	byte[] imageData = await cameraService.CaptureImage();
 	WS.UpdateImage(imageData);
 	NextFrame();
 };
