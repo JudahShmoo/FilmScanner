@@ -89,33 +89,44 @@
 @code {
     private struct Message(string content)
     {
-		public string Content { get; } = content;
-		public bool IsError { get; } = content.Contains("Error");
-		public string CssClass => IsError ? "error" : "success";
-		public TimeOnly Timestamp { get; } = TimeOnly.FromDateTime(DateTime.Now);
+        public string Content { get; } = content;
+        public bool IsError { get; } = content.Contains("Error");
+        public string CssClass => IsError ? "error" : "success";
+        public TimeOnly Timestamp { get; } = TimeOnly.FromDateTime(DateTime.Now);
     }
     private string imageUrl = string.Empty;
     private List<Message> messages = [];
 
-	protected override async void OnInitialized()
-	{
+    protected override async void OnInitialized()
+    {
         WS.OnMessageString += (message) =>
         {
             Console.WriteLine($"Received message: {message}");
             if (message.Contains(":") && !message.Contains("Error") && !message.Contains(" "))
-			{
-				string[] parts = message.Split(':', 2);
+            {
+                string[] parts = message.Split(':', 2);
                 messages.Add(new Message($"Updated {parts[0]} to {parts[1]}"));
-			}
+            }
             else messages.Add(new Message(message));
             StateHasChanged();
             JS.InvokeVoidAsync("scrollToBottom", "#messages");
         };
-		WS.OnMessageBytes += (bytes) =>
-		{
-			Console.WriteLine($"Received bytes: {bytes.Length} bytes");
-			string base64Image = Convert.ToBase64String(bytes);
-			imageUrl = $"data:image/jpeg;base64,{base64Image}";
+        WS.OnMessageBytes += (bytes) =>
+        {
+            Console.WriteLine($"Received bytes: {bytes.Length} bytes");
+            Frame frame = new(bytes)
+            {
+                ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
+                BitsPerSample = 16,
+                BlackLevel = 0x100,
+                WhiteLevel = 0xFFFF,
+
+                RedGain = 2.3f,
+                BlueGain = 1.9f
+            };
+			byte[] png = frame.ToPng();
+			string base64Image = Convert.ToBase64String(png);
+			imageUrl = $"data:image/png;base64,{base64Image}";
 			StateHasChanged();
 		};
         WS.Send("get_settings");
