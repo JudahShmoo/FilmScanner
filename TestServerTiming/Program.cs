@@ -19,15 +19,11 @@ listener.Start();
 
 while (true)
 {
-
 	Console.WriteLine("Waiting for client...");
-
 	using TcpClient client = await listener.AcceptTcpClientAsync();
-
 	Console.WriteLine("Client connected");
 
 	using NetworkStream stream = client.GetStream();
-
 
 	byte[] frame = new byte[18580480];
 	while (await ReadExact(stream, frame) == frame.Length)
