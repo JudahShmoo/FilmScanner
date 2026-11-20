@@ -10,65 +10,28 @@
 	Width="800"
 	Height="450"
 	mc:Ignorable="d">
-	<Grid Background="#F5F5F5">
-		<Grid.ColumnDefinitions>
-			<ColumnDefinition Width="3*" />
-			<ColumnDefinition Width="10" />
-			<ColumnDefinition Width="7*" />
-		</Grid.ColumnDefinitions>
+	<Grid>
 		<Grid.RowDefinitions>
 			<RowDefinition Height="80" />
-			<RowDefinition Height="7*" />
-			<RowDefinition Height="10" />
-			<RowDefinition Height="3*" />
+			<RowDefinition Height="*" />
 		</Grid.RowDefinitions>
-
-		<Border
-			Grid.Row="1"
-			Grid.RowSpan="3"
-			Grid.Column="0"
-			Margin="10,10,0,10"
-			Padding="5"
-			Background="White"
-			BorderBrush="Silver"
-			BorderThickness="1"
-			CornerRadius="8">
-			<StackPanel Name="SettingsView" />
-		</Border>
-
-		<Border
-			Grid.Row="3"
-			Grid.RowSpan="3"
-			Grid.Column="2"
-			Margin="0,0,10,10"
-			Padding="5"
-			Background="White"
-			BorderBrush="Silver"
-			BorderThickness="1"
-			CornerRadius="8">
-			<StackPanel Name="LogView" />
-		</Border>
-
-		<Image
-			Name="Preview"
-			Grid.Row="1"
-			Grid.Column="2" />
-
-		<Grid
-			Name="TitleBar"
-			Grid.ColumnSpan="3"
-			Background="#333333">
+		<Grid Name="TitleBar" Background="#333333">
 			<Grid.ColumnDefinitions>
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="*" />
 				<ColumnDefinition Width="*" />
 			</Grid.ColumnDefinitions>
+			<Grid.Resources>
+				<Style TargetType="TextBlock">
+					<Setter Property="Foreground" Value="White" />
+					<Setter Property="FontSize" Value="17" />
+				</Style>
+			</Grid.Resources>
 
 			<TextBlock
 				Margin="20,0,0,0"
 				VerticalAlignment="Center"
-				FontSize="40"
-				Foreground="White">
+				FontSize="40">
 				Scan8
 			</TextBlock>
 			<StackPanel
@@ -76,20 +39,12 @@
 				HorizontalAlignment="Center"
 				VerticalAlignment="Center"
 				Orientation="Horizontal">
-				<TextBlock
-					Margin="0,0,10,0"
-					VerticalAlignment="Center"
-					FontSize="17"
-					Foreground="White">
+				<TextBlock Margin="0,0,10,0" VerticalAlignment="Center">
 					Status:
 				</TextBlock>
 
 				<Border Background="Red" CornerRadius="5">
-					<TextBlock
-						Padding="3"
-						VerticalAlignment="Center"
-						FontSize="17"
-						Foreground="White">
+					<TextBlock Padding="3">
 						Disconnected
 					</TextBlock>
 				</Border>
@@ -113,21 +68,61 @@
 				</Button>
 			</Border>
 		</Grid>
-
-		<GridSplitter
+		<Grid
+			Name="MainContent"
 			Grid.Row="1"
-			Grid.RowSpan="3"
-			Grid.Column="1"
-			Width="5"
-			HorizontalAlignment="Center"
-			VerticalAlignment="Stretch"
-			Background="Transparent" />
-		<GridSplitter
-			Grid.Row="2"
-			Grid.Column="3"
-			Height="5"
-			HorizontalAlignment="Stretch"
-			VerticalAlignment="Center"
-			Background="Transparent" />
+			Background="#F5F5F5">
+			<Grid.ColumnDefinitions>
+				<ColumnDefinition Width="3*" />
+				<ColumnDefinition Width="10" />
+				<ColumnDefinition Width="7*" />
+			</Grid.ColumnDefinitions>
+			<Grid.RowDefinitions>
+				<RowDefinition Height="7*" />
+				<RowDefinition Height="10" />
+				<RowDefinition Height="3*" />
+			</Grid.RowDefinitions>
+
+			<Grid.Resources>
+				<Style TargetType="Border">
+					<Setter Property="Background" Value="White" />
+					<Setter Property="BorderBrush" Value="Silver" />
+					<Setter Property="BorderThickness" Value="1" />
+					<Setter Property="CornerRadius" Value="8" />
+					<Setter Property="Padding" Value="5" />
+				</Style>
+			</Grid.Resources>
+
+			<Border Grid.RowSpan="3" Margin="10,10,0,10">
+				<StackPanel Name="SettingsView" />
+			</Border>
+
+			<Border
+				Grid.Row="3"
+				Grid.RowSpan="3"
+				Grid.Column="2"
+				Margin="0,0,10,10">
+				<StackPanel Name="LogView" />
+			</Border>
+
+			<Border Grid.Column="2" Margin="0,10,10,0">
+				<Image Name="Preview" />
+			</Border>
+
+			<GridSplitter
+				Grid.RowSpan="3"
+				Grid.Column="1"
+				Width="5"
+				HorizontalAlignment="Center"
+				VerticalAlignment="Stretch"
+				Background="Transparent" />
+			<GridSplitter
+				Grid.Row="1"
+				Grid.Column="3"
+				Height="5"
+				HorizontalAlignment="Stretch"
+				VerticalAlignment="Center"
+				Background="Transparent" />
+		</Grid>
 	</Grid>
 </Window>
