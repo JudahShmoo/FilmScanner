@@ -8,8 +8,9 @@
   <Project Path="Backend/Backend.csproj" Id="f4c32fd5-be34-429a-86da-ab5645cf42ca" />
   <Project Path="Common/Common.csproj" Id="5244ce81-42bd-47a7-92af-68d4ec51ecfe" />
   <Project Path="Frontend/Frontend.csproj" />
+  <Project Path="PC-Console/PC-Console.csproj" Id="7f1157b0-2aeb-47b8-8adf-1c6eeb9643f2" />
+  <Project Path="PC/PC.csproj" />
+  <Project Path="Pi/Pi.csproj" Id="cac78e80-87e0-441b-a234-93b34837b573" />
   <Project Path="ProcessRaw/ProcessRaw.csproj" Id="9645727e-d125-4882-b05f-e76cfb4cfcf5" />
-  <Project Path="TestClientTiming/Pi.csproj" Id="cac78e80-87e0-441b-a234-93b34837b573" />
   <Project Path="TestPi/TestPi.csproj" Id="37022e67-7b6c-414c-9880-b79d2ccdabf1" />
-  <Project Path="TestServerTiming/PC.csproj" Id="7f1157b0-2aeb-47b8-8adf-1c6eeb9643f2" />
 </Solution>
