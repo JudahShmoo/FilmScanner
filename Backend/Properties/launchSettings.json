@@ -2,7 +2,7 @@
   "profiles": {
     "http": {
       "commandName": "Project",
-      "launchBrowser": false,
+      "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
@@ -11,12 +11,17 @@
     },
     "https": {
       "commandName": "Project",
-      "launchBrowser": false,
+      "launchBrowser": true,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
       "dotnetRunMessages": true,
       "applicationUrl": "https://localhost:7096;http://localhost:5135"
+    },
+    "Raspberry Pi (remote)": {
+      "commandName": "Executable",
+      "executablePath": "C:\\Users\\judah\\source\\repos\\JudahShmoo\\Scan8\\Backend\\DeployToPi.cmd",
+      "workingDirectory": "C:\\Users\\judah\\source\\repos\\JudahShmoo\\Scan8"
     },
     "Container (Dockerfile)": {
       "commandName": "Docker",

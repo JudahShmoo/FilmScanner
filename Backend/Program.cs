@@ -1,13 +1,27 @@
+using Backend;
 using Backend.Camera;
+using Backend.DummyServices;
 using System.Net.WebSockets;
+using System.Runtime.InteropServices;
 using WS = Backend.WebSocketManager;
 using static Backend.ArduinoManager;
 
-CameraService cameraService = new();
+ICameraService cameraService;
+try
+{
+	cameraService = new Backend.Camera.CameraService();
+}
+catch (DllNotFoundException ex)
+{
+	Console.WriteLine($"CameraHelper unavailable; using mock camera: {ex.Message}");
+	cameraService = new Backend.DummyServices.CameraService();
+}
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app = builder.Build();
 app.UseWebSockets();
+app.UseBlazorFrameworkFiles();
+app.UseStaticFiles();
 
 app.Map("/ws", async context =>
 {
@@ -30,5 +44,7 @@ OnNewFrame += async () =>
 	WS.UpdateImage(imageData);
 	NextFrame();
 };
+
+app.MapFallbackToFile("index.html");
 
 app.Run();

@@ -2,13 +2,8 @@
     initialize: function (dotNetObj) {
         const loc = window.location;
         const protocol = loc.protocol === "https:" ? "wss" : "ws";
-        let wsUrl;
-        if (loc.hostname === "localhost") {
-            const port = protocol === "ws" ? "5135" : "7096"
-            wsUrl = `${protocol}://localhost:${port}/ws`;
-        } else {
-            wsUrl = `${protocol}://${loc.hostname}:${loc.port}/ws`;
-        }
+        const port = loc.port ? `:${loc.port}` : "";
+        const wsUrl = `${protocol}://${loc.hostname}${port}/ws`;
         const ws = new WebSocket(wsUrl);
 
         ws.onopen = () => dotNetObj.invokeMethodAsync("CallOnOpen");
