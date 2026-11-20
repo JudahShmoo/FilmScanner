@@ -1,6 +1,10 @@
 ﻿namespace Backend.DummyServices;
 public class I2cService : II2cService
 {
+	private readonly Lock sync = new();
+	private Timer? frameTimer;
+	private bool scanning;
+
 	public event Action<byte, int, int>? OnResponseReceived;
 	public void SetAddress(byte address)
 	{
@@ -9,41 +13,55 @@ public class I2cService : II2cService
 	public void WriteByte(byte value)
 	{
 		Console.WriteLine($"[MOCK I2C] Write {value}");
+		Console.WriteLine("Check change being applied");
+
+        if (value == (byte)ArduinoCommands.START_SCAN)
+		{
+			lock (sync)
+			{
+				if (scanning)
+				{
+					Console.WriteLine("[MOCK I2C] Dummy timer already running");
+					return;
+				}
+
+				scanning = true;
+			}
+
+			Console.WriteLine("[MOCK I2C] Starting dummy timer");
+			frameTimer = new Timer(
+				_ => OnFrameTimerElapsed(),
+				null,
+				TimeSpan.FromSeconds(1),
+				TimeSpan.FromSeconds(1));
+		}
+		else if (value == (byte)ArduinoCommands.STOP_SCAN)
+		{
+			Console.WriteLine("[MOCK I2C] Stopping dummy timer");
+			lock (sync)
+			{
+				scanning = false;
+			}
+			frameTimer?.Dispose();
+			frameTimer = null;
+		}
 	}
 
 	public byte ReadByte()
 	{
 		Console.WriteLine("[MOCK I2C] Read");
-		return 123; // fake value
+		return 0;
 	}
 
-	public async void StartListeningForResponses()
-	{
-		byte[] buffer = new byte[9];
-		while (true)
-		{
-			for (int i = 0; i < buffer.Length; i++)
-				if (!TryReadByte(out buffer[i]))
-					continue;
-			byte rsp = buffer[0];
-			int p1 = buffer[1] | (buffer[2] << 8);
-			int p2 = buffer[3] | (buffer[4] << 8);
-			OnResponseReceived?.Invoke(rsp, p1, p2);
-			await Task.Delay(1);
-		}
-	}
+	public void StartListeningForResponses() {}
 
-	private static bool TryReadByte(out byte value)
-	{
-		try
+	private void OnFrameTimerElapsed()
+    {
+        Console.WriteLine($"[MOCK I2C] Timer fired");
+        lock (sync)
 		{
-			value = 0;
-			return true;
-		}
-		catch
-		{
-			value = 0;
-			return false;
+			if (scanning)
+				OnResponseReceived?.Invoke((byte)ArduinoResponses.FRAME_AVAILABLE, 0, 0);
 		}
 	}
 }

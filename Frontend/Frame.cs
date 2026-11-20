@@ -14,7 +14,17 @@ internal class Frame
 		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
 	}
 
-	private static readonly byte[] headerTemplate = File.ReadAllBytes("headerTemplate.bin");
+	private static readonly Lazy<byte[]> headerTemplate = new(LoadHeaderTemplate);
+
+	private static byte[] LoadHeaderTemplate()
+	{
+		using Stream stream = typeof(Frame).Assembly
+			.GetManifestResourceStream("Frontend.headerTemplate.bin")
+			?? throw new InvalidOperationException("Embedded headerTemplate.bin resource was not found.");
+		using MemoryStream output = new();
+		stream.CopyTo(output);
+		return output.ToArray();
+	}
 
 	private static ushort[] Decode12Bit(byte[] data)
 	{
@@ -51,8 +61,9 @@ internal class Frame
 
 	private byte[] BuildHeader()
 	{
-		byte[] output = new byte[headerTemplate.Length];
-		Buffer.BlockCopy(headerTemplate, 0, output, 0, headerTemplate.Length);
+		byte[] template = headerTemplate.Value;
+		byte[] output = new byte[template.Length];
+		Buffer.BlockCopy(template, 0, output, 0, template.Length);
 		const int scale = 10000;
 
 		// colour gains
@@ -86,9 +97,10 @@ internal class Frame
 
 	public byte[] ToDNG()
 	{
-		byte[] output = new byte[headerTemplate.Length + content.Length];
-		Buffer.BlockCopy(BuildHeader(), 0, output, 0, headerTemplate.Length);
-		Buffer.BlockCopy(content, 0, output, headerTemplate.Length, content.Length);
+		byte[] template = headerTemplate.Value;
+		byte[] output = new byte[template.Length + content.Length];
+		Buffer.BlockCopy(BuildHeader(), 0, output, 0, template.Length);
+		Buffer.BlockCopy(content, 0, output, template.Length, content.Length);
 		return output;
 	}
 

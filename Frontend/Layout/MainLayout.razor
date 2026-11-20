@@ -41,17 +41,6 @@
 		};
 	}
 
-	private ScanState ScanState
-	{
-		get;
-		set
-		{
-			field = value;
-			WS.Send($"ScanState:{value}");
-			StateHasChanged();
-		}
-	}
-
 	private ScanState scanState = IDLE;
 	private void Idle() => UpdateScanState(IDLE);
 	private void Scan() => UpdateScanState(SCANNING);
@@ -61,21 +50,7 @@
 	{
 		if (scanState == newState) return;
 		scanState = newState;
-		switch (scanState)
-		{
-			case IDLE:
-				WS.Send("stop");
-				break;
-			case SCANNING:
-				WS.Send("start");
-				break;
-			case FAST_FORWARD:
-				WS.Send("fast_forward");
-				break;
-			case REWIND:
-				WS.Send("rewind");
-				break;
-		}
+		WS.Send($"ScanState:{newState}");
 		StateHasChanged();
 	}
 }

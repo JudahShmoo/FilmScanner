@@ -54,6 +54,7 @@ public static class WebSocketManager
 		if (parts.Length != 2)
 		{
 			await SendError(webSocket, "Invalid format. Use 'setting:value' or a valid command.");
+			await SendError(webSocket, "Message: " + msg);
 			return;
 		}
 
