@@ -17,7 +17,7 @@ app.Map("/ws", async context =>
 	if (context.WebSockets.IsWebSocketRequest)
 	{
 		WebSocket socket = await context.WebSockets.AcceptWebSocketAsync();
-		byte[] buffer = new byte[1024];
+		byte[] buffer = new byte[18580480];
 
 		try
 		{
@@ -34,9 +34,7 @@ app.Map("/ws", async context =>
 					break;
 				}
 
-				string msg = Encoding.UTF8.GetString(buffer, 0, result.Count);
-
-				Console.WriteLine("Received from client: " + msg);
+				Console.WriteLine("Received from client: " + result.Count + " bytes");
 
 				byte[] responseBytes = Encoding.UTF8.GetBytes("Hello Client");
 				await socket.SendAsync(responseBytes, WebSocketMessageType.Text, true, CancellationToken.None);
@@ -63,8 +61,10 @@ using ClientWebSocket client = new();
 await client.ConnectAsync(uri, default);
 
 watch.Start();
-byte[] bytes = Encoding.UTF8.GetBytes("Hello Server");
-await client.SendAsync(bytes, WebSocketMessageType.Text, true, default);
+
+
+byte[] bytes = File.ReadAllBytes("example.raw");
+await client.SendAsync(bytes, WebSocketMessageType.Binary, true, default);
 watch.Stop();
 Console.WriteLine($"Time taken to send message: {watch.ElapsedMilliseconds} ms");
 
