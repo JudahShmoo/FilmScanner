@@ -13,7 +13,6 @@ public class I2cService : II2cService
 	public void WriteByte(byte value)
 	{
 		Console.WriteLine($"[MOCK I2C] Write {value}");
-		Console.WriteLine("Check change being applied");
 
         if (value == (byte)ArduinoCommands.START_SCAN)
 		{
@@ -32,8 +31,8 @@ public class I2cService : II2cService
 			frameTimer = new Timer(
 				_ => OnFrameTimerElapsed(),
 				null,
-				TimeSpan.FromSeconds(1),
-				TimeSpan.FromSeconds(1));
+				TimeSpan.FromSeconds(5),
+				TimeSpan.FromSeconds(5));
 		}
 		else if (value == (byte)ArduinoCommands.STOP_SCAN)
 		{
