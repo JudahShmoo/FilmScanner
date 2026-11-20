@@ -10,4 +10,5 @@
   <Project Path="Frontend/Frontend.csproj" />
   <Project Path="ProcessRaw/ProcessRaw.csproj" Id="9645727e-d125-4882-b05f-e76cfb4cfcf5" />
   <Project Path="TestPi/TestPi.csproj" Id="37022e67-7b6c-414c-9880-b79d2ccdabf1" />
+  <Project Path="TestTiming/TestTiming.csproj" Id="6319adb3-5c36-4656-b908-3a7835a352b0" />
 </Solution>
