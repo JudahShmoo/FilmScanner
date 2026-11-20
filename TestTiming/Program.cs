@@ -8,11 +8,10 @@ Stopwatch watch = new();
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 WebApplication app = builder.Build();
 
-app.MapGet("/", () => "Hello World!");
 app.UseWebSockets();
 
 
-app.Map("/ws", async context =>
+app.Map("/", async context =>
 {
 	if (context.WebSockets.IsWebSocketRequest)
 	{
@@ -55,7 +54,7 @@ Task task = app.RunAsync();
 
 
 
-Uri uri = new("ws://localhost:5092/ws");
+Uri uri = new("ws://localhost:5092/");
 using ClientWebSocket client = new();
 
 await client.ConnectAsync(uri, default);
