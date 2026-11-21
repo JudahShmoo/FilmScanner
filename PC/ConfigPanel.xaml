@@ -10,33 +10,33 @@
 	Background="White"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-		<StackPanel>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
-			<TextBlock>Test</TextBlock>
+		<StackPanel Margin="5">
+			<StackPanel.Resources>
+				<Style TargetType="GroupBox">
+					<Setter Property="Margin" Value="5" />
+					<Setter Property="Padding" Value="5" />
+				</Style>
+			</StackPanel.Resources>
+			<GroupBox Header="Camera Settings">
+				<StackPanel>
+					<TextBlock>Exposure Time</TextBlock>
+				</StackPanel>
+			</GroupBox>
+			<GroupBox Header="DNG Settings">
+				<StackPanel>
+					<TextBlock>Black Level</TextBlock>
+					<TextBlock>White Level</TextBlock>
+					<TextBlock>Colour Filter Array</TextBlock>
+					<TextBlock>Red Gain</TextBlock>
+					<TextBlock>Blue Gain</TextBlock>
+				</StackPanel>
+			</GroupBox>
+			<GroupBox Header="Scan Settings" />
+			<GroupBox Header="Misc Settings">
+				<StackPanel>
+					<TextBlock>Plotter Enabled</TextBlock>
+				</StackPanel>
+			</GroupBox>
 		</StackPanel>
 	</ScrollViewer>
 </UserControl>
