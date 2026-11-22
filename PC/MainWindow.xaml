@@ -82,24 +82,36 @@
 					</TextBlock>
 				</Border>
 			</StackPanel>
-			<Border
-				Grid.Column="3"
-				Width="100"
-				Height="50"
-				Margin="0,0,10,0"
-				HorizontalAlignment="Right"
-				Background="#4CAF50"
-				BorderThickness="0"
-				CornerRadius="8">
-				<Button
-					Background="Transparent"
-					BorderThickness="0"
-					FontSize="17"
-					FontWeight="Bold"
-					Foreground="White">
-					Scan
-				</Button>
-			</Border>
+			<Button Grid.Column="3">
+				<Button.Template>
+					<ControlTemplate>
+						<Border
+							x:Name="ButtonBorder"
+							Width="100"
+							Height="50"
+							Margin="0,0,10,0"
+							HorizontalAlignment="Right"
+							Background="#4CAF50"
+							BorderThickness="0"
+							CornerRadius="8"
+							Cursor="Hand">
+							<TextBlock
+								HorizontalAlignment="Center"
+								VerticalAlignment="Center"
+								FontSize="17"
+								FontWeight="Bold"
+								Foreground="White">
+								Scan
+							</TextBlock>
+						</Border>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="ButtonBorder" Property="Background" Value="#66BB6A" />
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Button.Template>
+			</Button>
 		</Grid>
 		<Grid
 			Name="MainContent"
@@ -124,6 +136,9 @@
 					<Setter Property="CornerRadius" Value="8" />
 					<Setter Property="Padding" Value="5" />
 				</Style>
+				<Style TargetType="GridSplitter">
+					<Setter Property="Background" Value="Transparent" />
+				</Style>
 			</Grid.Resources>
 
 			<Border Grid.RowSpan="3" Margin="10,10,0,10">
@@ -145,17 +160,15 @@
 			<GridSplitter
 				Grid.RowSpan="3"
 				Grid.Column="1"
-				Width="5"
+				Width="10"
 				HorizontalAlignment="Center"
-				VerticalAlignment="Stretch"
-				Background="Transparent" />
+				VerticalAlignment="Stretch" />
 			<GridSplitter
 				Grid.Row="1"
 				Grid.Column="3"
-				Height="5"
+				Height="10"
 				HorizontalAlignment="Stretch"
-				VerticalAlignment="Center"
-				Background="Transparent" />
+				VerticalAlignment="Center" />
 		</Grid>
 	</Grid>
 </Window>
