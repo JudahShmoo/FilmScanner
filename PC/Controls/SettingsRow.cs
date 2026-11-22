@@ -12,8 +12,13 @@ using System.Windows.Navigation;
 using System.Windows.Shapes;
 
 namespace PC.Controls;
-public partial class SettingsRow : UserControl
+public class SettingsRow : ContentControl
 {
+	static SettingsRow()
+	{
+		DefaultStyleKeyProperty.OverrideMetadata(typeof(SettingsRow), new FrameworkPropertyMetadata(typeof(SettingsRow)));
+	}
+
 	public static readonly DependencyProperty LabelProperty = DependencyProperty.Register(
 		nameof(Label), typeof(string), typeof(SettingsRow), new PropertyMetadata(string.Empty));
 
@@ -23,8 +28,12 @@ public partial class SettingsRow : UserControl
 		set => SetValue(LabelProperty, value);
 	}
 
-	public SettingsRow()
+	public object? SettingContent
 	{
-		InitializeComponent();
+		get => GetValue(SettingContentProperty);
+		set => SetValue(SettingContentProperty, value);
+
 	}
+	public static readonly DependencyProperty SettingContentProperty = DependencyProperty.Register(
+		nameof(SettingContent), typeof(object), typeof(SettingsRow));
 }

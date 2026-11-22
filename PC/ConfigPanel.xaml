@@ -25,8 +25,12 @@
 			</GroupBox>
 			<GroupBox Header="DNG Settings">
 				<StackPanel>
-					<uc:SettingsRow Label="Black Level" />
-					<uc:SettingsRow Label="White Level" />
+					<uc:SettingsRow Label="Black Level">
+						<uc:UIntBox DefaultValue="0" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="White Level">
+						<uc:UIntBox DefaultValue="255" StepAmount="3" />
+					</uc:SettingsRow>
 					<TextBlock>Colour Filter Array</TextBlock>
 					<TextBlock>Red Gain</TextBlock>
 					<TextBlock>Blue Gain</TextBlock>

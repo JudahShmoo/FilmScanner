@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
 using System.Numerics;
 using System.Reflection;
 using System.Windows;
@@ -14,11 +15,26 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 	private RepeatButton upBtn = null!;
 	private RepeatButton downBtn = null!;
 
-	public T DefaultValue { get; set; } = T.Zero;
-	public T StepAmount { get; set; } = T.One;
+	public T DefaultValue
+	{
+		get => (T)GetValue(DefaultValueProperty);
+		set => SetValue(DefaultValueProperty, value);
+	}
+	public T StepAmount
+	{
+		get => (T)GetValue(StepAmountProperty);
+		set => SetValue(StepAmountProperty, value);
+	}
+
+	public static readonly DependencyProperty DefaultValueProperty = DependencyProperty.Register(
+		nameof(DefaultValue), typeof(T), typeof(NumberBox<T>), new PropertyMetadata(T.Zero));
+	public static readonly DependencyProperty StepAmountProperty = DependencyProperty.Register(
+		nameof(StepAmount), typeof(T), typeof(NumberBox<T>), new PropertyMetadata(T.One));
 
 	protected void InitializeNumberBox(TextBox inputBox, RepeatButton upBtn, RepeatButton downBtn)
 	{
+		Debug.WriteLine(DefaultValue);
+		inputBox.Text = DefaultValue.ToString(null, CultureInfo.CurrentCulture);
 		this.inputBox = inputBox;
 		this.upBtn = upBtn;
 		this.downBtn = downBtn;
