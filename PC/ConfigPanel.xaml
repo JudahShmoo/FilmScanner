@@ -5,8 +5,9 @@
 	xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
 	xmlns:local="clr-namespace:PC"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-	d:DesignHeight="292.872"
-	d:DesignWidth="110.124"
+	xmlns:uc="clr-namespace:PC.Controls"
+	d:DesignHeight="252.872"
+	d:DesignWidth="213.124"
 	Background="White"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -24,8 +25,8 @@
 			</GroupBox>
 			<GroupBox Header="DNG Settings">
 				<StackPanel>
-					<TextBlock>Black Level</TextBlock>
-					<TextBlock>White Level</TextBlock>
+					<uc:SettingsRow Label="Black Level" />
+					<uc:SettingsRow Label="White Level" />
 					<TextBlock>Colour Filter Array</TextBlock>
 					<TextBlock>Red Gain</TextBlock>
 					<TextBlock>Blue Gain</TextBlock>
