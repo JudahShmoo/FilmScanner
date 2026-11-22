@@ -11,16 +11,11 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace PC
+namespace PC;
+public partial class ConfigPanel : UserControl
 {
-	/// <summary>
-	/// Interaction logic for ConfigPanel.xaml
-	/// </summary>
-	public partial class ConfigPanel : UserControl
+	public ConfigPanel()
 	{
-		public ConfigPanel()
-		{
-			InitializeComponent();
-		}
+		InitializeComponent();
 	}
 }

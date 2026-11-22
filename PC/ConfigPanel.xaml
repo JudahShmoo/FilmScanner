@@ -20,34 +20,36 @@
 			<GroupBox Header="Camera Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Exposure Time (µs)">
-						<uc:UIntBox DefaultValue="9000" />
+						<uc:UIntBox x:Name="ExposureTime" DefaultValue="9000" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
 			<GroupBox Header="DNG Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Black Level">
-						<uc:UIntBox DefaultValue="0" />
+						<uc:UIntBox x:Name="BlackLevel" DefaultValue="0" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="White Level">
-						<uc:UIntBox DefaultValue="0xFFFF" />
+						<uc:UIntBox x:Name="WhiteLevel" DefaultValue="0xFFFF" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Colour Filter Array">
 						<StackPanel Orientation="Horizontal">
-							<uc:ColourButton ColourIndex="0" />
-							<uc:ColourButton ColourIndex="1" />
-							<uc:ColourButton ColourIndex="1" />
-							<uc:ColourButton ColourIndex="2" />
+							<uc:ColourButton x:Name="ColourButton0" ColourIndex="0" />
+							<uc:ColourButton x:Name="ColourButton1" ColourIndex="1" />
+							<uc:ColourButton x:Name="ColourButton2" ColourIndex="1" />
+							<uc:ColourButton x:Name="ColourButton3" ColourIndex="2" />
 						</StackPanel>
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Red Gain">
 						<uc:FloatBox
+							x:Name="RedGain"
 							DecimalPlaces="3"
 							DefaultValue="0"
 							StepAmount="0.01" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Blue Gain">
 						<uc:FloatBox
+							x:Name="BlueGain"
 							DecimalPlaces="3"
 							DefaultValue="0"
 							StepAmount="0.01" />
@@ -58,7 +60,7 @@
 			<GroupBox Header="Misc Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Plotter Enabled">
-						<CheckBox HorizontalAlignment="Right" />
+						<CheckBox Name="PlotterEnabled" HorizontalAlignment="Right" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
