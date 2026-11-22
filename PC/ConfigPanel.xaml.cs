@@ -45,6 +45,7 @@ public partial class ConfigPanel : UserControl
 	}
 	private void OnCFAChanged(object sender, RoutedEventArgs e)
 	{
+		if (ColourButton0 == null || ColourButton1 == null || ColourButton2 == null || ColourButton3 == null) return;
 		static char ToChar(Brush brush) => brush switch
 		{
 			SolidColorBrush { Color: Color c } when c == Colors.Red => 'R',
