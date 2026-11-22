@@ -25,32 +25,33 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 		get => (T)GetValue(StepAmountProperty);
 		set => SetValue(StepAmountProperty, value);
 	}
+	public int DecimalPlaces
+	{
+		get => (int)GetValue(DecimalPlacesProperty);
+		set => SetValue(DecimalPlacesProperty, value);
+	}
 
 	public static readonly DependencyProperty DefaultValueProperty = DependencyProperty.Register(
 		nameof(DefaultValue), typeof(T), typeof(NumberBox<T>), new PropertyMetadata(T.Zero));
 	public static readonly DependencyProperty StepAmountProperty = DependencyProperty.Register(
 		nameof(StepAmount), typeof(T), typeof(NumberBox<T>), new PropertyMetadata(T.One));
+	public static readonly DependencyProperty DecimalPlacesProperty = DependencyProperty.Register(
+		nameof(DecimalPlaces), typeof(int), typeof(NumberBox<T>), new PropertyMetadata(0));
 
 	protected void InitializeNumberBox(TextBox inputBox, RepeatButton upBtn, RepeatButton downBtn)
 	{
 		Debug.WriteLine(DefaultValue);
-		inputBox.Text = DefaultValue.ToString(null, CultureInfo.CurrentCulture);
+		inputBox.Text = FormatValue(DefaultValue);
 		this.inputBox = inputBox;
 		this.upBtn = upBtn;
 		this.downBtn = downBtn;
 	}
 
-	protected void OnUpClicked(object sender, RoutedEventArgs e)
-	{
-		var number = ParseInput();
-		inputBox.Text = (number + StepAmount).ToString(null, CultureInfo.CurrentCulture);
-	}
+	protected void OnUpClicked(object sender, RoutedEventArgs e) =>
+		inputBox.Text = FormatValue(ParseInput() + StepAmount);
 
-	protected void OnDownClicked(object sender, RoutedEventArgs e)
-	{
-		var number = ParseInput();
-		inputBox.Text = (number - StepAmount).ToString(null, CultureInfo.CurrentCulture);
-	}
+	protected void OnDownClicked(object sender, RoutedEventArgs e) =>
+		inputBox.Text = FormatValue(ParseInput() - StepAmount);
 
 	protected void PreviewKeyDownHandler(object sender, KeyEventArgs e)
 	{
@@ -76,10 +77,19 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 
 	protected void OnTextChanged(object sender, TextChangedEventArgs e)
 	{
-		var textBox = (TextBox)sender;
-		if (textBox.Text.Length > 0 && !T.TryParse(textBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out _))
-			textBox.Text = DefaultValue.ToString(null, CultureInfo.CurrentCulture);
+		TextBox textBox = (TextBox)sender;
+		if (textBox.Text.Length > 0)
+		{
+			if (T.TryParse(textBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out T? num))
+				textBox.Text = FormatValue(num);
+			else textBox.Text = FormatValue(DefaultValue);
+		}
 		textBox.SelectionStart = textBox.Text.Length;
+	}
+
+	private string FormatValue(T value)
+	{
+		return value.ToString($"F{DecimalPlaces}", CultureInfo.CurrentCulture);
 	}
 
 	private T ParseInput()

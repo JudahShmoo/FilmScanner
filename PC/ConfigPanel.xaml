@@ -8,7 +8,6 @@
 	xmlns:uc="clr-namespace:PC.Controls"
 	d:DesignHeight="252.872"
 	d:DesignWidth="213.124"
-	Background="White"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 		<StackPanel Margin="5">
@@ -29,11 +28,21 @@
 						<uc:UIntBox DefaultValue="0" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="White Level">
-						<uc:UIntBox DefaultValue="255" StepAmount="3" />
+						<uc:UIntBox DefaultValue="0xFFFF" />
 					</uc:SettingsRow>
 					<TextBlock>Colour Filter Array</TextBlock>
-					<TextBlock>Red Gain</TextBlock>
-					<TextBlock>Blue Gain</TextBlock>
+					<uc:SettingsRow Label="Red Gain">
+						<uc:FloatBox
+							DecimalPlaces="3"
+							DefaultValue="0"
+							StepAmount="0.01" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="Blue Gain">
+						<uc:FloatBox
+							DecimalPlaces="3"
+							DefaultValue="0"
+							StepAmount="0.01" />
+					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
 			<GroupBox Header="Scan Settings" />
