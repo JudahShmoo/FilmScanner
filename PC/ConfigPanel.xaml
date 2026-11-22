@@ -27,17 +27,35 @@
 			<GroupBox Header="DNG Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Black Level">
-						<uc:UIntBox x:Name="BlackLevel" DefaultValue="0" />
+						<uc:UIntBox
+							x:Name="BlackLevel"
+							DefaultValue="0"
+							ValueChanged="OnBlackLevelChanged" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="White Level">
-						<uc:UIntBox x:Name="WhiteLevel" DefaultValue="0xFFFF" />
+						<uc:UIntBox
+							x:Name="WhiteLevel"
+							DefaultValue="0xFFFF"
+							ValueChanged="OnWhiteLevelChanged" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Colour Filter Array">
 						<StackPanel Orientation="Horizontal">
-							<uc:ColourButton x:Name="ColourButton0" ColourIndex="0" />
-							<uc:ColourButton x:Name="ColourButton1" ColourIndex="1" />
-							<uc:ColourButton x:Name="ColourButton2" ColourIndex="1" />
-							<uc:ColourButton x:Name="ColourButton3" ColourIndex="2" />
+							<uc:ColourButton
+								x:Name="ColourButton0"
+								ColourChanged="OnCFAChanged"
+								ColourIndex="0" />
+							<uc:ColourButton
+								x:Name="ColourButton1"
+								ColourChanged="OnCFAChanged"
+								ColourIndex="1" />
+							<uc:ColourButton
+								x:Name="ColourButton2"
+								ColourChanged="OnCFAChanged"
+								ColourIndex="1" />
+							<uc:ColourButton
+								x:Name="ColourButton3"
+								ColourChanged="OnCFAChanged"
+								ColourIndex="2" />
 						</StackPanel>
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Red Gain">
@@ -45,14 +63,16 @@
 							x:Name="RedGain"
 							DecimalPlaces="3"
 							DefaultValue="0"
-							StepAmount="0.01" />
+							StepAmount="0.01"
+							ValueChanged="OnRedGainChanged" />
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Blue Gain">
 						<uc:FloatBox
 							x:Name="BlueGain"
 							DecimalPlaces="3"
 							DefaultValue="0"
-							StepAmount="0.01" />
+							StepAmount="0.01"
+							ValueChanged="OnBlueGainChanged" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
@@ -60,7 +80,11 @@
 			<GroupBox Header="Misc Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Plotter Enabled">
-						<CheckBox Name="PlotterEnabled" HorizontalAlignment="Right" />
+						<CheckBox
+							Name="PlotterEnabled"
+							HorizontalAlignment="Right"
+							Checked="OnPlotterEnabledChanged"
+							Unchecked="OnPlotterEnabledChanged" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>

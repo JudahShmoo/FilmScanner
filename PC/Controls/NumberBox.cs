@@ -11,9 +11,13 @@ namespace PC.Controls;
 
 public class NumberBox<T> : UserControl where T : INumber<T>
 {
+	public event RoutedEventHandler? ValueChanged;
+
 	private TextBox inputBox = null!;
 	private RepeatButton upBtn = null!;
 	private RepeatButton downBtn = null!;
+
+	public T Value => ParseInput();
 
 	public T DefaultValue
 	{
@@ -41,17 +45,14 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 	protected void InitializeNumberBox(TextBox inputBox, RepeatButton upBtn, RepeatButton downBtn)
 	{
 		Debug.WriteLine(DefaultValue);
-		inputBox.Text = FormatValue(DefaultValue);
 		this.inputBox = inputBox;
 		this.upBtn = upBtn;
 		this.downBtn = downBtn;
+		SetValue(DefaultValue);
 	}
 
-	protected void OnUpClicked(object sender, RoutedEventArgs e) =>
-		inputBox.Text = FormatValue(ParseInput() + StepAmount);
-
-	protected void OnDownClicked(object sender, RoutedEventArgs e) =>
-		inputBox.Text = FormatValue(ParseInput() - StepAmount);
+	protected void OnUpClicked(object sender, RoutedEventArgs e) => inputBox.Text = FormatValue(ParseInput() + StepAmount);
+	protected void OnDownClicked(object sender, RoutedEventArgs e) => inputBox.Text = FormatValue(ParseInput() - StepAmount);
 
 	protected void PreviewKeyDownHandler(object sender, KeyEventArgs e)
 	{
@@ -81,15 +82,18 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 		if (textBox.Text.Length > 0)
 		{
 			if (T.TryParse(textBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out T? num))
-				textBox.Text = FormatValue(num);
-			else textBox.Text = FormatValue(DefaultValue);
+				SetValue(num);
+			else SetValue(DefaultValue);
 		}
 		textBox.SelectionStart = textBox.Text.Length;
 	}
+	private string FormatValue(T value) => value.ToString($"F{DecimalPlaces}", CultureInfo.CurrentCulture);
 
-	private string FormatValue(T value)
+	private void SetValue(T value)
 	{
-		return value.ToString($"F{DecimalPlaces}", CultureInfo.CurrentCulture);
+		if (inputBox == null) return;
+		inputBox.Text = FormatValue(value);
+		ValueChanged?.Invoke(this, new RoutedEventArgs());
 	}
 
 	private T ParseInput()

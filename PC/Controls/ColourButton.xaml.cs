@@ -15,6 +15,7 @@ using System.Windows.Shapes;
 namespace PC.Controls;
 public partial class ColourButton : UserControl
 {
+	public event RoutedEventHandler? ColourChanged;
 	private static readonly Brush[] Colours = [
 		Brushes.Red,
 		Brushes.Green,
@@ -49,7 +50,11 @@ public partial class ColourButton : UserControl
 	private static void OnColourIndexChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
 		((ColourButton)d).UpdateColour();
 
-	private void UpdateColour() => Colour = Colours[ColourIndex];
+	private void UpdateColour()
+	{
+		Colour = Colours[ColourIndex];
+		ColourChanged?.Invoke(this, new RoutedEventArgs());
+	}
 
 	private void OnColourButtonClicked(object sender, RoutedEventArgs e)
 	{
