@@ -6,16 +6,17 @@
 		<Setter Property="Template">
 			<Setter.Value>
 				<ControlTemplate TargetType="{x:Type local:SettingsRow}">
-					<Grid Height="25">
+					<Grid Margin="0,5,0,0">
 						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="2*" />
 							<ColumnDefinition Width="*" />
+							<ColumnDefinition Width="72" />
 						</Grid.ColumnDefinitions>
 
 						<TextBlock
 							Grid.Column="0"
 							VerticalAlignment="Center"
-							Text="{TemplateBinding Label}" />
+							Text="{TemplateBinding Label}"
+							TextWrapping="Wrap" />
 
 						<ContentPresenter
 							Grid.Column="1"

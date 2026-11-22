@@ -30,7 +30,14 @@
 					<uc:SettingsRow Label="White Level">
 						<uc:UIntBox DefaultValue="0xFFFF" />
 					</uc:SettingsRow>
-					<TextBlock>Colour Filter Array</TextBlock>
+					<uc:SettingsRow Label="Colour Filter Array">
+						<StackPanel Orientation="Horizontal">
+							<uc:ColourButton ColourIndex="0" />
+							<uc:ColourButton ColourIndex="1" />
+							<uc:ColourButton ColourIndex="1" />
+							<uc:ColourButton ColourIndex="2" />
+						</StackPanel>
+					</uc:SettingsRow>
 					<uc:SettingsRow Label="Red Gain">
 						<uc:FloatBox
 							DecimalPlaces="3"
