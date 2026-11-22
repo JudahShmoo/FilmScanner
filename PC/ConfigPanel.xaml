@@ -6,8 +6,8 @@
 	xmlns:local="clr-namespace:PC"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:uc="clr-namespace:PC.Controls"
-	d:DesignHeight="252.872"
-	d:DesignWidth="213.124"
+	d:DesignHeight="365.872"
+	d:DesignWidth="247.124"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 		<StackPanel Margin="5">
@@ -19,7 +19,9 @@
 			</StackPanel.Resources>
 			<GroupBox Header="Camera Settings">
 				<StackPanel>
-					<TextBlock>Exposure Time</TextBlock>
+					<uc:SettingsRow Label="Exposure Time (µs)">
+						<uc:UIntBox DefaultValue="9000" />
+					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
 			<GroupBox Header="DNG Settings">
@@ -55,7 +57,9 @@
 			<GroupBox Header="Scan Settings" />
 			<GroupBox Header="Misc Settings">
 				<StackPanel>
-					<TextBlock>Plotter Enabled</TextBlock>
+					<uc:SettingsRow Label="Plotter Enabled">
+						<CheckBox HorizontalAlignment="Right" />
+					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
 		</StackPanel>
