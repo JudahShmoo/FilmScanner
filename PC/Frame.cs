@@ -1,0 +1,175 @@
+﻿using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+
+namespace PC;
+
+internal enum ColorEnum
+{
+	Red = 0,
+	Green = 1,
+	Blue = 2
+}
+
+internal record ColorFilterArray(ColorEnum A, ColorEnum B, ColorEnum C, ColorEnum D)
+{
+	public uint ToUInt32() => ((uint)A << 24) | ((uint)B << 16) | ((uint)C << 8) | (uint)D;
+}
+
+internal class Frame
+{
+	private readonly byte[] content;
+	public Frame(byte[] rawContent)
+	{
+		if (rawContent.Length != 18580480)
+			throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
+
+		ushort[] pixels = Decode12Bit(RemoveRowPadding(rawContent));
+		content = new byte[pixels.Length * 2];
+		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
+	}
+
+	private static readonly Lazy<byte[]> headerTemplate = new(LoadHeaderTemplate);
+
+	private static byte[] LoadHeaderTemplate()
+	{
+		using Stream stream = typeof(Frame).Assembly
+			.GetManifestResourceStream("Frontend.headerTemplate.bin")
+			?? throw new InvalidOperationException("Embedded headerTemplate.bin resource was not found.");
+		using MemoryStream output = new();
+		stream.CopyTo(output);
+		return output.ToArray();
+	}
+
+	private static ushort[] Decode12Bit(byte[] data)
+	{
+		ushort[] result = new ushort[data.Length / 3 * 2];
+
+		int output = 0;
+
+		for (int i = 0; i + 2 < data.Length; i += 3)
+		{
+			byte b0 = data[i];
+			byte b1 = data[i + 1];
+			byte b2 = data[i + 2];
+
+			result[output++] = (ushort)((b0 << 4) | (b2 & 0x0F));
+			result[output++] = (ushort)((b1 << 4) | (b2 >> 4));
+		}
+
+		return result;
+	}
+	private static byte[] RemoveRowPadding(byte[] frame, int height = 3040, int stride = 6112, int usefulBytesPerRow = 6084)
+	{
+		byte[] result = new byte[height * usefulBytesPerRow];
+		for (int row = 0; row < height; row++)
+			Buffer.BlockCopy(frame, row * stride, result, row * usefulBytesPerRow, usefulBytesPerRow);
+		return result;
+	}
+
+	public required ColorFilterArray ColorFilterArray { get; set; }
+	public required ushort BitsPerSample { get; set; }
+	public required ushort WhiteLevel { get; set; }
+	public required ushort BlackLevel { get; set; }
+	public required float RedGain { get; set; }
+	public required float BlueGain { get; set; }
+
+	private byte[] BuildHeader()
+	{
+		byte[] template = headerTemplate.Value;
+		byte[] output = new byte[template.Length];
+		Buffer.BlockCopy(template, 0, output, 0, template.Length);
+		const int scale = 10000;
+
+		// colour gains
+		BitConverter.GetBytes((int)(scale / RedGain)).CopyTo(output, 0x292); // red numerator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x29A); // green numerator
+		BitConverter.GetBytes((int)(scale / BlueGain)).CopyTo(output, 0x2A2); // blue numerator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x296); // red denominator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x29E); // green denominator
+		BitConverter.GetBytes(scale).CopyTo(output, 0x2A6); // blue denominator
+
+		// black level
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B2);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B4);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B6);
+		BitConverter.GetBytes(BlackLevel).CopyTo(output, 0x1B8);
+
+		// white level
+		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
+
+		// content length
+		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);
+
+		// cfa pattern
+		BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
+
+		// bits per sample
+		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
+
+		return output;
+	}
+
+	public byte[] ToDNG()
+	{
+		byte[] template = headerTemplate.Value;
+		byte[] output = new byte[template.Length + content.Length];
+		Buffer.BlockCopy(BuildHeader(), 0, output, 0, template.Length);
+		Buffer.BlockCopy(content, 0, output, template.Length, content.Length);
+		return output;
+	}
+
+	public byte[] ToPng()
+	{
+		const int rawWidth = 4056;
+		const int rawHeight = 3040;
+
+		const int previewWidth = rawWidth / 2;
+		const int previewHeight = rawHeight / 2;
+
+		ushort[] pixels = new ushort[content.Length / 2];
+		Buffer.BlockCopy(content, 0, pixels, 0, content.Length);
+
+		byte[] pixelsRgb = new byte[previewWidth * previewHeight * 4];
+
+		for (int y = 0; y < rawHeight; y += 2)
+		{
+			int previewY = y / 2;
+
+			for (int x = 0; x < rawWidth; x += 2)
+			{
+				int previewX = x / 2;
+
+				ushort b = pixels[y * rawWidth + x];
+				ushort g1 = pixels[y * rawWidth + x + 1];
+				ushort g2 = pixels[(y + 1) * rawWidth + x];
+				ushort r = pixels[(y + 1) * rawWidth + x + 1];
+
+				ushort g = (ushort)((g1 + g2) / 2);
+
+				float scale = (255f / ((WhiteLevel >> 4) - BlackLevel)) * 4f;
+
+				int pixelOffset = (previewY * previewWidth + previewX) * 4;
+				pixelsRgb[pixelOffset] = (byte)Math.Clamp((int)((b - BlackLevel) * scale * BlueGain), 0, 255);
+				pixelsRgb[pixelOffset + 1] = (byte)Math.Clamp((int)((g - BlackLevel) * scale * 1.0f), 0, 255);
+				pixelsRgb[pixelOffset + 2] = (byte)Math.Clamp((int)((r - BlackLevel) * scale * RedGain), 0, 255);
+				pixelsRgb[pixelOffset + 3] = 255;
+			}
+		}
+
+		WriteableBitmap image = new(previewWidth, previewHeight, 96, 96, PixelFormats.Bgra32, null);
+		image.WritePixels(
+			new Int32Rect(0, 0, previewWidth, previewHeight),
+			pixelsRgb,
+			previewWidth * 4,
+			0);
+
+		PngBitmapEncoder encoder = new();
+		encoder.Frames.Add(BitmapFrame.Create(image));
+
+		using MemoryStream ms = new();
+		encoder.Save(ms);
+		return ms.ToArray();
+	}
+}

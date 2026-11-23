@@ -4,10 +4,7 @@ using System.Windows;
 
 namespace PC;
 
-/// <summary>
-/// Interaction logic for App.xaml
-/// </summary>
 public partial class App : Application
 {
+	public TcpConnection CaptureStream { get; } = new(5092, 18580480);
 }
-

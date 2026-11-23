@@ -16,5 +16,24 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-    }
+        ((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
+	}
+
+    private void OnCaptureFrame(byte[] frame)
+	{
+		Dispatcher.Invoke(() =>
+		{
+			byte[] png = new Frame(frame)
+			{
+				ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
+				BitsPerSample = 16,
+				BlackLevel = 0x100,
+				WhiteLevel = 0xFFFF,
+
+				RedGain = 2.3f,
+				BlueGain = 1.9f
+			}.ToPng();
+			Preview.Source = BitmapSource.Create(4096, 4096, 96, 96, PixelFormats.Gray8, null, frame, 4096);
+		});
+	}
 }
