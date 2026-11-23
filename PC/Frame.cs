@@ -15,6 +15,24 @@ internal enum ColorEnum
 internal record ColorFilterArray(ColorEnum A, ColorEnum B, ColorEnum C, ColorEnum D)
 {
 	public uint ToUInt32() => ((uint)A << 24) | ((uint)B << 16) | ((uint)C << 8) | (uint)D;
+	public (ushort red, ushort green, ushort blue) ToRgb(ushort c0, ushort c1, ushort c2, ushort c3)
+	{
+		uint r = 0, g = 0, b = 0;
+		byte rCount = 0, gCount = 0, bCount = 0;
+		foreach ((ColorEnum color, ushort value) in new[] { (A, c0), (B, c1), (C, c2), (D, c3) })
+		{
+			switch (color)
+			{
+				case ColorEnum.Red: r += value; rCount++; break;
+				case ColorEnum.Green: g += value; gCount++; break;
+				case ColorEnum.Blue: b += value; bCount++; break;
+			}
+		}
+		rCount = rCount == 0 ? (byte)1 : rCount;
+		gCount = gCount == 0 ? (byte)1 : gCount;
+		bCount = bCount == 0 ? (byte)1 : bCount;
+		return ((ushort)(r / rCount), (ushort)(g / gCount), (ushort)(b / bCount));
+	}
 }
 
 internal class Frame
@@ -141,12 +159,12 @@ internal class Frame
 			{
 				int previewX = x / 2;
 
-				ushort b = pixels[y * rawWidth + x];
-				ushort g1 = pixels[y * rawWidth + x + 1];
-				ushort g2 = pixels[(y + 1) * rawWidth + x];
-				ushort r = pixels[(y + 1) * rawWidth + x + 1];
-
-				ushort g = (ushort)((g1 + g2) / 2);
+				(ushort r, ushort g, ushort b) = ColorFilterArray.ToRgb(
+					pixels[(y + 1) * rawWidth + x + 1],
+					pixels[y * rawWidth + x + 1],
+					pixels[(y + 1) * rawWidth + x],
+					pixels[y * rawWidth + x]
+				);
 
 				float scale = (255f / ((WhiteLevel >> 4) - BlackLevel)) * 4f;
 
