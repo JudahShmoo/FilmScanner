@@ -120,7 +120,7 @@ internal class Frame
 		return output;
 	}
 
-	public byte[] ToPng()
+	public WriteableBitmap ToBitmap()
 	{
 		const int rawWidth = 4056;
 		const int rawHeight = 3040;
@@ -165,11 +165,7 @@ internal class Frame
 			previewWidth * 4,
 			0);
 
-		PngBitmapEncoder encoder = new();
-		encoder.Frames.Add(BitmapFrame.Create(image));
-
-		using MemoryStream ms = new();
-		encoder.Save(ms);
-		return ms.ToArray();
+		image.Freeze();
+		return image;
 	}
 }

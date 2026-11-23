@@ -24,7 +24,7 @@ public partial class MainWindow : Window
 	{
 		Dispatcher.Invoke(() =>
 		{
-			byte[] png = new Frame(frame)
+			Preview.Source = new Frame(frame)
 			{
 				ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
 				BitsPerSample = 16,
@@ -33,16 +33,7 @@ public partial class MainWindow : Window
 
 				RedGain = 2.3f,
 				BlueGain = 1.9f
-			}.ToPng();
-
-			using MemoryStream stream = new(png);
-			BitmapImage image = new();
-			image.BeginInit();
-			image.CacheOption = BitmapCacheOption.OnLoad;
-			image.StreamSource = stream;
-			image.EndInit();
-			image.Freeze();
-			Preview.Source = image;
+			}.ToBitmap();
 		});
 	}
 }
