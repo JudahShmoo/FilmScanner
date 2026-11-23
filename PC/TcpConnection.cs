@@ -49,5 +49,6 @@ public class TcpConnection : IDisposable
 	{
 		open = false;
 		listener.Stop();
+		GC.SuppressFinalize(this);
 	}
 }

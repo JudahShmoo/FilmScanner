@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -33,7 +34,15 @@ public partial class MainWindow : Window
 				RedGain = 2.3f,
 				BlueGain = 1.9f
 			}.ToPng();
-			Preview.Source = BitmapSource.Create(4096, 4096, 96, 96, PixelFormats.Gray8, null, frame, 4096);
+
+			using MemoryStream stream = new(png);
+			BitmapImage image = new();
+			image.BeginInit();
+			image.CacheOption = BitmapCacheOption.OnLoad;
+			image.StreamSource = stream;
+			image.EndInit();
+			image.Freeze();
+			Preview.Source = image;
 		});
 	}
 }
