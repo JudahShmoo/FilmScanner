@@ -79,13 +79,8 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 	protected void OnTextChanged(object sender, TextChangedEventArgs e)
 	{
 		TextBox textBox = (TextBox)sender;
-		if (textBox.Text.Length > 0)
-		{
-			if (T.TryParse(textBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out T? num))
-				SetValue(num);
-			else SetValue(DefaultValue);
-		}
-		textBox.SelectionStart = textBox.Text.Length;
+		if (T.TryParse(textBox.Text, NumberStyles.Number, CultureInfo.CurrentCulture, out T? num))
+			ValueChanged?.Invoke(this, new RoutedEventArgs());
 	}
 	private string FormatValue(T value) => value.ToString($"F{DecimalPlaces}", CultureInfo.CurrentCulture);
 
