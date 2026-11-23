@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System.Diagnostics;
+using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,26 +15,14 @@ namespace PC;
 
 public partial class MainWindow : Window
 {
-    public MainWindow()
-    {
-        InitializeComponent();
-        ((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
+	public MainWindow()
+	{
+		InitializeComponent();
+		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
 	}
 
-    private void OnCaptureFrame(byte[] frame)
+	private void OnCaptureFrame(byte[] frame)
 	{
-		Dispatcher.Invoke(() =>
-		{
-			Preview.Source = new Frame(frame)
-			{
-				ColorFilterArray = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue),
-				BitsPerSample = 16,
-				BlackLevel = 0x100,
-				WhiteLevel = 0xFFFF,
-
-				RedGain = 2.3f,
-				BlueGain = 1.9f
-			}.ToBitmap();
-		});
+		Dispatcher.Invoke(() => Preview.Source = new Frame(frame).ToBitmap());
 	}
 }

@@ -68,12 +68,12 @@ internal class Frame
 		return result;
 	}
 
-	public required ColorFilterArray ColorFilterArray { get; set; }
-	public required ushort BitsPerSample { get; set; }
-	public required ushort WhiteLevel { get; set; }
-	public required ushort BlackLevel { get; set; }
-	public required float RedGain { get; set; }
-	public required float BlueGain { get; set; }
+	public static ColorFilterArray ColorFilterArray { get; set; } = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue);
+	public static ushort BitsPerSample { get; set; }
+	public static ushort WhiteLevel { get; set; }
+	public static ushort BlackLevel { get; set; }
+	public static float RedGain { get; set; }
+	public static float BlueGain { get; set; }
 
 	private byte[] BuildHeader()
 	{
