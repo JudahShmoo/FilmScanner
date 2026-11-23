@@ -117,14 +117,14 @@
 			Grid.Row="1"
 			Background="#F5F5F5">
 			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="3*" />
+				<ColumnDefinition Width="270" />
 				<ColumnDefinition Width="10" />
 				<ColumnDefinition Width="7*" />
 			</Grid.ColumnDefinitions>
 			<Grid.RowDefinitions>
 				<RowDefinition Height="7*" />
 				<RowDefinition Height="10" />
-				<RowDefinition Height="3*" />
+				<RowDefinition Height="0" />
 			</Grid.RowDefinitions>
 
 			<Grid.Resources>
@@ -148,8 +148,11 @@
 				Grid.Row="3"
 				Grid.RowSpan="3"
 				Grid.Column="2"
-				Margin="0,0,10,10">
-				<StackPanel Name="LogView" />
+				Margin="0,0,10,10"
+				Background="#0C0C0C">
+				<ScrollViewer Name="LogScrollViewer">
+					<StackPanel Name="LogView" />
+				</ScrollViewer>
 			</Border>
 
 			<Border

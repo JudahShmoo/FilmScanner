@@ -20,6 +20,32 @@ public partial class MainWindow : Window
 		InitializeComponent();
 		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
 		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
+		Logger.OnLog += OnLog;
+	}
+
+	private void OnLog(string message, Logger.LogLevel level)
+	{
+		Dispatcher.Invoke(() =>
+		{
+			TextBlock textBlock = new()
+			{
+				Text = message,
+				TextWrapping = TextWrapping.Wrap,
+				Foreground = level switch
+				{
+					Logger.LogLevel.Info => Brushes.White,
+					Logger.LogLevel.Warning => Brushes.Yellow,
+					Logger.LogLevel.Error => Brushes.Red,
+					Logger.LogLevel.Success => Brushes.LightGreen,
+					_ => Brushes.White
+				}
+			};
+			LogView.Children.Add(textBlock);
+			if (LogView.Children.Count > 1000)
+				LogView.Children.RemoveAt(0);
+
+			LogScrollViewer.ScrollToEnd();
+		});
 	}
 
 	private void OnCaptureFrame(byte[] frame)
@@ -35,11 +61,11 @@ public partial class MainWindow : Window
 
 		Point mouse = e.GetPosition(PreviewBorder);
 		Point renderedImageOrigin = Preview.TransformToVisual(PreviewBorder).Transform(new Point(0, 0));
-		Point imageOrigin = new Point(
+		Point imageOrigin = new(
 			renderedImageOrigin.X - PreviewTranslate.X,
 			renderedImageOrigin.Y - PreviewTranslate.Y);
 
-		Point imagePoint = new Point(
+		Point imagePoint = new(
 			(mouse.X - imageOrigin.X - PreviewTranslate.X) / oldScale,
 			(mouse.Y - imageOrigin.Y - PreviewTranslate.Y) / oldScale);
 
