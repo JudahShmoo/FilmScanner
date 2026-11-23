@@ -7,4 +7,16 @@ namespace PC;
 public partial class App : Application
 {
 	public TcpConnection CaptureStream { get; } = new(5092, 18580480);
+
+	public App()
+	{
+		Logger.Log("PC application started");
+		Exit += OnAppExit;
+	}
+
+	private void OnAppExit(object sender, ExitEventArgs e)
+	{
+		Logger.Log("PC application shutting down");
+		CaptureStream.Dispose();
+	}
 }

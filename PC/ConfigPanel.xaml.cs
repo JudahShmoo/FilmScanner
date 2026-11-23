@@ -29,26 +29,30 @@ public partial class ConfigPanel : UserControl
 	private void OnRedGainChanged(object sender, RoutedEventArgs e)
 	{
 		Frame.RedGain = RedGain.Value;
+		Logger.Log($"Red gain set to {Frame.RedGain:F3}");
 	}
 	private void OnBlueGainChanged(object sender, RoutedEventArgs e)
 	{
 		Frame.BlueGain = BlueGain.Value;
+		Logger.Log($"Blue gain set to {Frame.BlueGain:F3}");
 	}
 	private void OnExposureTimeChanged(object sender, RoutedEventArgs e)
 	{
-		Debug.WriteLine($"Exposure Time: {ExposureTime.Value}");
+		Logger.Log($"Exposure time set to {ExposureTime.Value} us");
 	}
 	private void OnBlackLevelChanged(object sender, RoutedEventArgs e)
 	{
 		Frame.BlackLevel = BlackLevel.Value;
+		Logger.Log($"Black level set to {Frame.BlackLevel}");
 	}
 	private void OnWhiteLevelChanged(object sender, RoutedEventArgs e)
 	{
 		Frame.WhiteLevel = WhiteLevel.Value;
+		Logger.Log($"White level set to {Frame.WhiteLevel}");
 	}
 	private void OnPlotterEnabledChanged(object sender, RoutedEventArgs e)
 	{
-		Debug.WriteLine($"Plotter Enabled: {PlotterEnabled.IsChecked}");
+		Logger.Log($"Plotter {(PlotterEnabled.IsChecked == true ? "enabled" : "disabled")}");
 	}
 	private void OnCFAChanged(object sender, RoutedEventArgs e)
 	{
@@ -61,5 +65,6 @@ public partial class ConfigPanel : UserControl
 			_ => throw new InvalidOperationException($"Unexpected brush color: {brush}")
 		};
 		Frame.ColorFilterArray = new ColorFilterArray(ToEnum(ColourButton0.Colour), ToEnum(ColourButton1.Colour), ToEnum(ColourButton2.Colour), ToEnum(ColourButton3.Colour));
+		Logger.Log($"Colour filter array set to {Frame.ColorFilterArray.A}/{Frame.ColorFilterArray.B}/{Frame.ColorFilterArray.C}/{Frame.ColorFilterArray.D}");
 	}
 }

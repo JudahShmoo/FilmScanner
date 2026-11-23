@@ -41,7 +41,10 @@ internal class Frame
 	public Frame(byte[] rawContent)
 	{
 		if (rawContent.Length != 18580480)
+		{
+			Logger.Error($"Invalid capture frame size: expected 18580480 bytes, got {rawContent.Length}");
 			throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
+		}
 
 		ushort[] pixels = Decode12Bit(RemoveRowPadding(rawContent));
 		content = new byte[pixels.Length * 2];
@@ -57,6 +60,7 @@ internal class Frame
 			?? throw new InvalidOperationException("Embedded headerTemplate.bin resource was not found.");
 		using MemoryStream output = new();
 		stream.CopyTo(output);
+		Logger.Success("DNG header template loaded");
 		return output.ToArray();
 	}
 
@@ -131,11 +135,20 @@ internal class Frame
 
 	public byte[] ToDNG()
 	{
-		byte[] template = headerTemplate.Value;
-		byte[] output = new byte[template.Length + content.Length];
-		Buffer.BlockCopy(BuildHeader(), 0, output, 0, template.Length);
-		Buffer.BlockCopy(content, 0, output, template.Length, content.Length);
-		return output;
+		try
+		{
+			byte[] template = headerTemplate.Value;
+			byte[] output = new byte[template.Length + content.Length];
+			Buffer.BlockCopy(BuildHeader(), 0, output, 0, template.Length);
+			Buffer.BlockCopy(content, 0, output, template.Length, content.Length);
+			Logger.Success($"DNG created ({output.Length} bytes)");
+			return output;
+		}
+		catch (Exception ex)
+		{
+			Logger.Error($"Could not create DNG: {ex.GetType().Name}: {ex.Message}");
+			throw;
+		}
 	}
 
 	public WriteableBitmap ToBitmap()

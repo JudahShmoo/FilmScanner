@@ -18,9 +18,11 @@ public partial class MainWindow : Window
 	public MainWindow()
 	{
 		InitializeComponent();
+		Logger.OnLog += OnLog;
+		Logger.Log("Main window initialized");
 		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
 		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
-		Logger.OnLog += OnLog;
+		Closed += OnMainWindowClosed;
 	}
 
 	private void OnLog(string message, Logger.LogLevel level)
@@ -50,7 +52,25 @@ public partial class MainWindow : Window
 
 	private void OnCaptureFrame(byte[] frame)
 	{
-		Dispatcher.Invoke(() => Preview.Source = new Frame(frame).ToBitmap());
+		try
+		{
+			Dispatcher.Invoke(() =>
+			{
+				Preview.Source = new Frame(frame).ToBitmap();
+				Logger.Success($"Capture frame rendered ({frame.Length} bytes)");
+			});
+		}
+		catch (Exception ex)
+		{
+			Logger.Error($"Could not render capture frame: {ex.GetType().Name}: {ex.Message}");
+		}
+	}
+
+	private void OnMainWindowClosed(object? sender, EventArgs e)
+	{
+		((App)Application.Current).CaptureStream.OnMessageReceived -= OnCaptureFrame;
+		Logger.Log("Main window closed");
+		Logger.OnLog -= OnLog;
 	}
 
 	private void Preview_MouseWheel(object sender, MouseWheelEventArgs e)

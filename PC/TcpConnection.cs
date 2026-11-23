@@ -12,25 +12,68 @@ public class TcpConnection : IDisposable
 	public TcpConnection(int port, int messageSize)
 	{
 		listener = new(IPAddress.Any, port);
-		listener.Start();
-		open = true;
-		Task.Run(async () =>
+		try
 		{
-			while (open)
+			listener.Start();
+			open = true;
+			Logger.Success($"Capture server started on port {port}");
+			Logger.Log($"Waiting for capture client on port {port}...");
+
+			Task.Run(async () =>
 			{
-				Console.WriteLine("Waiting for client...");
-				using TcpClient client = await listener.AcceptTcpClientAsync();
-				Console.WriteLine("Client connected");
+				while (open)
+				{
+					try
+					{
+						using TcpClient client = await listener.AcceptTcpClientAsync();
+						string remoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
+						Logger.Success($"Capture client connected from {remoteEndPoint}");
 
-				using NetworkStream stream = client.GetStream();
+						using NetworkStream stream = client.GetStream();
+						byte[] message = new byte[messageSize];
+						while (open)
+						{
+							int bytesRead = await ReadExact(stream, message);
+							if (bytesRead != message.Length)
+							{
+								if (bytesRead > 0)
+									Logger.Warning($"Capture connection ended after only {bytesRead} of {message.Length} frame bytes");
+								break;
+							}
 
-				byte[] message = new byte[messageSize];
-				while (await ReadExact(stream, message) == message.Length)
-					OnMessageReceived?.Invoke(message);
+							OnMessageReceived?.Invoke(message);
+						}
 
-				Console.WriteLine("Client disconnected");
-			}
-		});
+						Logger.Warning($"Capture client disconnected from {remoteEndPoint}");
+					}
+					catch (ObjectDisposedException)
+					{
+						if (open)
+							Logger.Warning("Capture listener closed unexpectedly");
+					}
+					catch (SocketException ex)
+					{
+						if (open)
+							Logger.Error($"Capture connection failed: {ex.Message}");
+					}
+					catch (IOException ex)
+					{
+						if (open)
+							Logger.Error($"Capture stream failed: {ex.Message}");
+					}
+					catch (Exception ex)
+					{
+						if (open)
+							Logger.Error($"Unexpected capture server error: {ex.GetType().Name}: {ex.Message}");
+					}
+				}
+			});
+		}
+		catch (Exception ex)
+		{
+			Logger.Error($"Could not start capture server on port {port}: {ex.Message}");
+			throw;
+		}
 	}
 
 	private static async Task<int> ReadExact(Stream stream, byte[] buffer)
@@ -47,8 +90,12 @@ public class TcpConnection : IDisposable
 
 	public void Dispose()
 	{
-		open = false;
-		listener.Stop();
+		if (open)
+		{
+			open = false;
+			listener.Stop();
+			Logger.Warning("Capture server stopped");
+		}
 		GC.SuppressFinalize(this);
 	}
 }

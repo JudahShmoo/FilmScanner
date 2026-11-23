@@ -20,7 +20,10 @@
 			<GroupBox Header="Camera Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Exposure Time (µs)">
-						<uc:UIntBox x:Name="ExposureTime" DefaultValue="9000" />
+						<uc:UIntBox
+							x:Name="ExposureTime"
+							DefaultValue="9000"
+							ValueChanged="OnExposureTimeChanged" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
