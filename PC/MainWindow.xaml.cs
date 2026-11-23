@@ -18,11 +18,97 @@ public partial class MainWindow : Window
 	public MainWindow()
 	{
 		InitializeComponent();
+		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
 		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
 	}
 
 	private void OnCaptureFrame(byte[] frame)
 	{
 		Dispatcher.Invoke(() => Preview.Source = new Frame(frame).ToBitmap());
+	}
+
+	private void Preview_MouseWheel(object sender, MouseWheelEventArgs e)
+	{
+		double factor = e.Delta > 0 ? 1.1 : 1.0 / 1.1;
+		double oldScale = PreviewScale.ScaleX;
+		double newScale = Math.Clamp(oldScale * factor, 1, 50.0);
+
+		Point mouse = e.GetPosition(PreviewBorder);
+		Point renderedImageOrigin = Preview.TransformToVisual(PreviewBorder).Transform(new Point(0, 0));
+		Point imageOrigin = new Point(
+			renderedImageOrigin.X - PreviewTranslate.X,
+			renderedImageOrigin.Y - PreviewTranslate.Y);
+
+		Point imagePoint = new Point(
+			(mouse.X - imageOrigin.X - PreviewTranslate.X) / oldScale,
+			(mouse.Y - imageOrigin.Y - PreviewTranslate.Y) / oldScale);
+
+		PreviewTranslate.X = mouse.X - imageOrigin.X - imagePoint.X * newScale;
+		PreviewTranslate.Y = mouse.Y - imageOrigin.Y - imagePoint.Y * newScale;
+
+		PreviewScale.ScaleX = newScale;
+		PreviewScale.ScaleY = newScale;
+		ClampPreviewPan();
+		e.Handled = true;
+	}
+
+	private Point previewPanStart;
+	private Point previewPanOrigin;
+	private void Preview_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+	{
+		previewPanStart = e.GetPosition(PreviewBorder);
+		previewPanOrigin = new Point(PreviewTranslate.X, PreviewTranslate.Y);
+		PreviewBorder.CaptureMouse();
+	}
+	private void Preview_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+	{
+		PreviewBorder.ReleaseMouseCapture();
+	}
+	private void Preview_MouseMove(object sender, MouseEventArgs e)
+	{
+		if (!PreviewBorder.IsMouseCaptured) return;
+
+		Vector delta = e.GetPosition(PreviewBorder) - previewPanStart;
+		Debug.WriteLine(delta);
+		PreviewTranslate.X = previewPanOrigin.X + delta.X;
+		PreviewTranslate.Y = previewPanOrigin.Y + delta.Y;
+		ClampPreviewPan();
+	}
+
+	private void ClampPreviewPan()
+	{
+		double scaledWidth = Preview.ActualWidth * PreviewScale.ScaleX;
+		double scaledHeight = Preview.ActualHeight * PreviewScale.ScaleY;
+
+		Point transformedOrigin = Preview.TransformToVisual(PreviewBorder).Transform(new Point(0, 0));
+		double originX = transformedOrigin.X - PreviewTranslate.X;
+		double originY = transformedOrigin.Y - PreviewTranslate.Y;
+
+		if (scaledWidth <= PreviewBorder.ActualWidth)
+		{
+			PreviewTranslate.X = (PreviewBorder.ActualWidth - scaledWidth) / 2 - originX;
+		}
+		else
+		{
+			double minX = PreviewBorder.ActualWidth - originX - scaledWidth;
+			double maxX = -originX;
+			PreviewTranslate.X = Math.Clamp(PreviewTranslate.X, minX, maxX);
+		}
+
+		if (scaledHeight <= PreviewBorder.ActualHeight)
+		{
+			PreviewTranslate.Y = (PreviewBorder.ActualHeight - scaledHeight) / 2 - originY;
+		}
+		else
+		{
+			double minY = PreviewBorder.ActualHeight - originY - scaledHeight;
+			double maxY = -originY;
+			PreviewTranslate.Y = Math.Clamp(PreviewTranslate.Y, minY, maxY);
+		}
+	}
+
+	private void PreviewBorder_SizeChanged(object sender, SizeChangedEventArgs e)
+	{
+		ClampPreviewPan();
 	}
 }

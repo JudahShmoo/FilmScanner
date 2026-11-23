@@ -152,8 +152,23 @@
 				<StackPanel Name="LogView" />
 			</Border>
 
-			<Border Grid.Column="2" Margin="0,10,10,0">
-				<Image Name="Preview" />
+			<Border
+				Name="PreviewBorder"
+				Grid.Column="2"
+				Margin="0,10,10,0"
+				ClipToBounds="True"
+				PreviewMouseLeftButtonDown="Preview_MouseLeftButtonDown"
+				PreviewMouseLeftButtonUp="Preview_MouseLeftButtonUp"
+				PreviewMouseMove="Preview_MouseMove"
+				PreviewMouseWheel="Preview_MouseWheel">
+				<Image Name="Preview" RenderTransformOrigin="0,0">
+					<Image.RenderTransform>
+						<TransformGroup>
+							<ScaleTransform x:Name="PreviewScale" />
+							<TranslateTransform x:Name="PreviewTranslate" />
+						</TransformGroup>
+					</Image.RenderTransform>
+				</Image>
 			</Border>
 
 			<GridSplitter
