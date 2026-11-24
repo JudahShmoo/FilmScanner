@@ -8,16 +8,25 @@ public class TcpConnection : IDisposable
 	public event Action<byte[]>? OnMessageReceived;
 
 	private readonly TcpListener listener;
+	private readonly int messageSize;
+	private readonly Lock streamLock = new();
+	private readonly SemaphoreSlim sendLock = new(1, 1);
+	private NetworkStream? activeStream;
 	private bool open = false;
+
 	public TcpConnection(int port, int messageSize)
 	{
+		if (messageSize <= 0)
+			throw new ArgumentOutOfRangeException(nameof(messageSize), "Message size must be greater than zero");
+
+		this.messageSize = messageSize;
 		listener = new(IPAddress.Any, port);
 		try
 		{
 			listener.Start();
 			open = true;
-			Logger.Success($"Capture server started on port {port}");
-			Logger.Log($"Waiting for capture client on port {port}...");
+			Logger.Success($"Server started on port {port}");
+			Logger.Log($"Waiting for client on port {port}...");
 
 			Task.Run(async () =>
 			{
@@ -27,9 +36,12 @@ public class TcpConnection : IDisposable
 					{
 						using TcpClient client = await listener.AcceptTcpClientAsync();
 						string remoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
-						Logger.Success($"Capture client connected from {remoteEndPoint}");
+						Logger.Success($"Client connected from {remoteEndPoint}");
 
 						using NetworkStream stream = client.GetStream();
+						lock (streamLock)
+							activeStream = stream;
+
 						byte[] message = new byte[messageSize];
 						while (open)
 						{
@@ -37,44 +49,71 @@ public class TcpConnection : IDisposable
 							if (bytesRead != message.Length)
 							{
 								if (bytesRead > 0)
-									Logger.Warning($"Capture connection ended after only {bytesRead} of {message.Length} frame bytes");
+									Logger.Warning($"Connection ended after only {bytesRead} of {message.Length} frame bytes");
 								break;
 							}
 
 							OnMessageReceived?.Invoke(message);
 						}
 
-						Logger.Warning($"Capture client disconnected from {remoteEndPoint}");
+						lock (streamLock)
+						{
+							if (ReferenceEquals(activeStream, stream))
+								activeStream = null;
+						}
+
+						Logger.Warning($"Client disconnected from {remoteEndPoint}");
 					}
 					catch (ObjectDisposedException)
 					{
-						if (open)
-							Logger.Warning("Capture listener closed unexpectedly");
+						if (open) Logger.Warning("Listener closed unexpectedly");
 					}
 					catch (SocketException ex)
 					{
-						if (open)
-							Logger.Error($"Capture connection failed: {ex.Message}");
+						if (open) Logger.Error($"Connection failed: {ex.Message}");
 					}
 					catch (IOException ex)
 					{
-						if (open)
-							Logger.Error($"Capture stream failed: {ex.Message}");
+						if (open) Logger.Error($"Stream failed: {ex.Message}");
 					}
 					catch (Exception ex)
 					{
-						if (open)
-							Logger.Error($"Unexpected capture server error: {ex.GetType().Name}: {ex.Message}");
+						if (open) Logger.Error($"Unexpected server error: {ex.GetType().Name}: {ex.Message}");
 					}
 				}
 			});
 		}
 		catch (Exception ex)
 		{
-			Logger.Error($"Could not start capture server on port {port}: {ex.Message}");
+			Logger.Error($"Could not start server on port {port}: {ex.Message}");
 			throw;
 		}
 	}
+
+	public async Task SendAsync(byte[] message)
+	{
+		ArgumentNullException.ThrowIfNull(message);
+		if (message.Length != messageSize)
+			throw new ArgumentException($"Message must contain exactly {messageSize} bytes", nameof(message));
+
+		await sendLock.WaitAsync();
+		try
+		{
+			NetworkStream? stream;
+			lock (streamLock)
+				stream = activeStream;
+
+			if (!open || stream is null)
+				throw new InvalidOperationException("No client is connected");
+
+			await WriteExact(stream, message);
+		}
+		finally
+		{
+			sendLock.Release();
+		}
+	}
+	private static async Task WriteExact(Stream stream, byte[] buffer) => await stream.WriteAsync(buffer.AsMemory());
 
 	private static async Task<int> ReadExact(Stream stream, byte[] buffer)
 	{
@@ -93,6 +132,8 @@ public class TcpConnection : IDisposable
 		if (open)
 		{
 			open = false;
+			lock (streamLock)
+				activeStream = null;
 			listener.Stop();
 			Logger.Warning("Capture server stopped");
 		}

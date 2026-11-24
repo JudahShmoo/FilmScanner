@@ -7,6 +7,7 @@ namespace PC;
 public partial class App : Application
 {
 	public TcpConnection CaptureStream { get; } = new(5092, 18580480);
+	public TcpConnection ControlStream { get; } = new(5093, 3);
 
 	public App()
 	{

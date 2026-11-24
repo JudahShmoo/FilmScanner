@@ -54,11 +54,9 @@ public partial class MainWindow : Window
 	{
 		try
 		{
-			Dispatcher.Invoke(() =>
-			{
-				Preview.Source = new Frame(frame).ToBitmap();
-				Logger.Success($"Capture frame rendered ({frame.Length} bytes)");
-			});
+			WriteableBitmap bitmap = new Frame(frame).ToBitmap();
+			Dispatcher.Invoke(() => Preview.Source = bitmap);
+			Logger.Success($"Capture frame rendered ({frame.Length} bytes)");
 		}
 		catch (Exception ex)
 		{
@@ -156,5 +154,24 @@ public partial class MainWindow : Window
 	private void PreviewBorder_SizeChanged(object sender, SizeChangedEventArgs e)
 	{
 		ClampPreviewPan();
+	}
+
+	private bool isScanning = false;
+	private readonly Brush greenBrush = new SolidColorBrush(Color.FromRgb(76, 175, 80));
+	private async void OnScanClicked(object sender, RoutedEventArgs e)
+	{
+		TcpConnection controlStream = ((App)Application.Current).ControlStream;
+		if (isScanning = !isScanning)
+		{
+			await controlStream.SendAsync([0x01, 0, 0]);
+			ScanButton.Background = Brushes.Red;
+			ScanButton.Content = "Stop";
+		}
+		else
+		{
+			await controlStream.SendAsync([0x02, 0, 0]);
+			ScanButton.Background = greenBrush;
+			ScanButton.Content = "Scan";
+		}
 	}
 }
