@@ -14,6 +14,9 @@ public class TcpConnection : IDisposable
 	private NetworkStream? activeStream;
 	private bool open = false;
 
+	public event Action? OnClientConnected;
+	public event Action? OnClientDisconnected;
+	public bool IsConnected { get; private set; } = false;
 	public TcpConnection(int port, int messageSize)
 	{
 		if (messageSize <= 0)
@@ -37,6 +40,8 @@ public class TcpConnection : IDisposable
 						using TcpClient client = await listener.AcceptTcpClientAsync();
 						string remoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
 						Logger.Success($"Client connected from {remoteEndPoint}");
+						IsConnected = true;
+						OnClientConnected?.Invoke();
 
 						using NetworkStream stream = client.GetStream();
 						lock (streamLock)
@@ -79,6 +84,11 @@ public class TcpConnection : IDisposable
 					catch (Exception ex)
 					{
 						if (open) Logger.Error($"Unexpected server error: {ex.GetType().Name}: {ex.Message}");
+					}
+					finally
+					{
+						IsConnected = false;
+						OnClientDisconnected?.Invoke();
 					}
 				}
 			});

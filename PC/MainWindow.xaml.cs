@@ -23,6 +23,32 @@ public partial class MainWindow : Window
 		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
 		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
 		Closed += OnMainWindowClosed;
+		TcpConnection captureStream = ((App)Application.Current).CaptureStream;
+		TcpConnection controlStream = ((App)Application.Current).ControlStream;
+		captureStream.OnClientConnected += OnClientConnectionChanged;
+		captureStream.OnClientDisconnected += OnClientConnectionChanged;
+		controlStream.OnClientConnected += OnClientConnectionChanged;
+		controlStream.OnClientDisconnected += OnClientConnectionChanged;
+	}
+
+	private void OnClientConnectionChanged()
+	{
+		TcpConnection captureStream = ((App)Application.Current).CaptureStream;
+		TcpConnection controlStream = ((App)Application.Current).ControlStream;
+		bool connected = captureStream.IsConnected && controlStream.IsConnected;
+		Dispatcher.Invoke(() =>
+		{
+			if (connected)
+			{
+				StatusText.Text = "Connected";
+				StatusBorder.Background = Brushes.LightGreen;
+			}
+			else
+			{
+				StatusText.Text = "Disconnected";
+				StatusBorder.Background = Brushes.Red;
+			}
+		});
 	}
 
 	private void OnLog(string message, Logger.LogLevel level)

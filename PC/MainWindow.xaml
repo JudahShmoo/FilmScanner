@@ -75,8 +75,11 @@
 					Status:
 				</TextBlock>
 
-				<Border Background="Red" CornerRadius="5">
-					<TextBlock Padding="3">
+				<Border
+					Name="StatusBorder"
+					Background="Red"
+					CornerRadius="5">
+					<TextBlock Name="StatusText" Padding="3">
 						Disconnected
 					</TextBlock>
 				</Border>
