@@ -48,7 +48,6 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 		this.inputBox = inputBox;
 		this.upBtn = upBtn;
 		this.downBtn = downBtn;
-		SetValue(DefaultValue);
 	}
 
 	protected void OnUpClicked(object sender, RoutedEventArgs e) => inputBox.Text = FormatValue(ParseInput() + StepAmount);
@@ -84,7 +83,7 @@ public class NumberBox<T> : UserControl where T : INumber<T>
 	}
 	private string FormatValue(T value) => value.ToString($"F{DecimalPlaces}", CultureInfo.CurrentCulture);
 
-	private void SetValue(T value)
+	public void SetValue(T value)
 	{
 		if (inputBox == null) return;
 		inputBox.Text = FormatValue(value);

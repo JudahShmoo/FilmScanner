@@ -14,7 +14,28 @@ internal enum ColorEnum
 
 internal record ColorFilterArray(ColorEnum A, ColorEnum B, ColorEnum C, ColorEnum D)
 {
+	private static ColorEnum FromBrush(Brush brush) => brush switch
+	{
+		SolidColorBrush b when b.Color == Colors.Red => ColorEnum.Red,
+		SolidColorBrush b when b.Color == Colors.Green => ColorEnum.Green,
+		SolidColorBrush b when b.Color == Colors.Blue => ColorEnum.Blue,
+		_ => throw new ArgumentOutOfRangeException(nameof(brush), $"Invalid Brush: {brush}")
+	};
 	public uint ToUInt32() => ((uint)A << 24) | ((uint)B << 16) | ((uint)C << 8) | (uint)D;
+	public static ColorFilterArray FromUInt32(uint value)
+	{
+		ColorEnum A = (ColorEnum)((value >> 24) & 0xFF);
+		ColorEnum B = (ColorEnum)((value >> 16) & 0xFF);
+		ColorEnum C = (ColorEnum)((value >> 8) & 0xFF);
+		ColorEnum D = (ColorEnum)(value & 0xFF);
+		return new ColorFilterArray(A, B, C, D);
+	}
+	public static ColorFilterArray FromBrushes(Brush a, Brush b, Brush c, Brush d) => new(
+		FromBrush(a),
+		FromBrush(b),
+		FromBrush(c),
+		FromBrush(d)
+	);
 	public (ushort red, ushort green, ushort blue) ToRgb(ushort c0, ushort c1, ushort c2, ushort c3)
 	{
 		uint r = 0, g = 0, b = 0;

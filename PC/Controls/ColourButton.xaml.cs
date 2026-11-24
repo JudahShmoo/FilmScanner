@@ -15,12 +15,14 @@ using System.Windows.Shapes;
 namespace PC.Controls;
 public partial class ColourButton : UserControl
 {
+	private static SolidColorBrush ToBrush(ColorEnum color) => color switch
+	{
+		ColorEnum.Red => Brushes.Red,
+		ColorEnum.Green => Brushes.Green,
+		ColorEnum.Blue => Brushes.Blue,
+		_ => throw new ArgumentOutOfRangeException(nameof(color), $"Invalid ColorEnum value: {color}")
+	};
 	public event RoutedEventHandler? ColourChanged;
-	private static readonly Brush[] Colours = [
-		Brushes.Red,
-		Brushes.Green,
-		Brushes.Blue,
-	];
 	public ColourButton()
 	{
 		InitializeComponent();
@@ -52,12 +54,12 @@ public partial class ColourButton : UserControl
 
 	private void UpdateColour()
 	{
-		Colour = Colours[ColourIndex];
+		Colour = ToBrush((ColorEnum)ColourIndex);
 		ColourChanged?.Invoke(this, new RoutedEventArgs());
 	}
 
 	private void OnColourButtonClicked(object sender, RoutedEventArgs e)
 	{
-		ColourIndex = (ColourIndex + 1) % Colours.Length;
+		ColourIndex = (ColourIndex + 1) % 3;
 	}
 }
