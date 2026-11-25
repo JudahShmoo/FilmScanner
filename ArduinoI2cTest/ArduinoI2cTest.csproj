@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<RuntimeIdentifier>linux-arm64</RuntimeIdentifier>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+	</PropertyGroup>
+
+	<PropertyGroup>
+		<PiHost>super8@192.168.1.126</PiHost>
+		<PiSshOptions>-4 -o HostKeyAlias=super8.local</PiSshOptions>
+		<PiDirectory>~/ArduinoI2cTest</PiDirectory>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="System.Device.Gpio" Version="3.2.0" />
+	</ItemGroup>
+
+	<Target Name="DeployToPi" AfterTargets="Publish">
+		<Exec Command="ssh $(PiSshOptions) \&quot;$(PiHost)\&quot; \&quot;mkdir -p $(PiDirectory)\&quot;" />
+		<Exec Command="scp $(PiSshOptions) -r \&quot;$(PublishDir)*\&quot; \&quot;$(PiHost):$(PiDirectory)/\&quot;" />
+		<Exec Command="ssh $(PiSshOptions) \&quot;$(PiHost)\&quot; \&quot;chmod +x $(PiDirectory)/ArduinoI2cTest\&quot;" />
+	</Target>
+
+</Project>

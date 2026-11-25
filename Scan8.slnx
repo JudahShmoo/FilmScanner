@@ -5,6 +5,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Arduino/Arduino.vcxproj" Id="a96d00f2-2f33-4e16-92b6-6d660deaf0b5" />
+  <Project Path="ArduinoI2cTest/ArduinoI2cTest.csproj" />
   <Project Path="Backend/Backend.csproj" Id="f4c32fd5-be34-429a-86da-ab5645cf42ca" />
   <Project Path="Common/Common.csproj" Id="5244ce81-42bd-47a7-92af-68d4ec51ecfe" />
   <Project Path="Frontend/Frontend.csproj" />
