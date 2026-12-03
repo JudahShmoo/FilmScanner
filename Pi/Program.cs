@@ -13,7 +13,7 @@ static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken
 	return offset;
 }
 
-byte[] frame = File.ReadAllBytes("../../../../example.raw");
+byte[] frame = File.ReadAllBytes("example.raw");
 using CancellationTokenSource shutdown = new();
 
 Console.CancelKeyPress += (sender, e) =>
@@ -38,10 +38,10 @@ while (!shutdown.IsCancellationRequested)
 			try
 			{
 				controlClient = new TcpClient();
-				await controlClient.ConnectAsync("localhost", 5093, shutdown.Token);
+				await controlClient.ConnectAsync("192.168.1.124", 5093, shutdown.Token);
 
 				frameClient = new TcpClient();
-				await frameClient.ConnectAsync("localhost", 5092, shutdown.Token);
+				await frameClient.ConnectAsync("192.168.1.124", 5092, shutdown.Token);
 				break;
 			}
 			catch (OperationCanceledException) when (shutdown.IsCancellationRequested)
