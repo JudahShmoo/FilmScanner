@@ -19,10 +19,4 @@
 	<Target Name="DeployToPi" AfterTargets="Publish">
 		<Exec Command="scp -r $(PublishDir)* $(PiHost):$(PiDirectory)/" />
 	</Target>
-	
-	<ItemGroup>
-		<None Include="example.raw">
-			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-		</None>
-	</ItemGroup>
 </Project>
