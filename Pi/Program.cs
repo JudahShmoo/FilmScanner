@@ -79,9 +79,8 @@ while (!shutdown.IsCancellationRequested)
 				{
 					frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
-					arduinoService.GetNextFrame();
-					Task arduinoTask = Task.Delay(800, cancellationToken); // Simulate Arduino delay
-					await writeTask; await arduinoTask;
+					Task arduinoTask = arduinoService.GetNextFrame();
+                    await writeTask; await arduinoTask;
 				}
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
