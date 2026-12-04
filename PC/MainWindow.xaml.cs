@@ -202,13 +202,13 @@ public partial class MainWindow : Window
 	{
 		if (isScanning = !isScanning)
 		{
-			await controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((short)0)]);
+			controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((ushort)0)]);
             ScanButton.Background = Brushes.Red;
 			ScanButton.Content = "Stop";
 		}
 		else
         {
-            await controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((short)0)]);
+            controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((ushort)0)]);
 			ScanButton.Background = greenBrush;
 			ScanButton.Content = "Scan";
 		}

@@ -16,7 +16,8 @@ using System.Windows.Shapes;
 namespace PC;
 public partial class ConfigPanel : UserControl
 {
-	public ConfigPanel()
+    TcpConnection ControlStream => ((App)Application.Current).ControlStream;
+    public ConfigPanel()
 	{
 		InitializeComponent();
 		LoadStartingConfigs();
@@ -154,42 +155,52 @@ public partial class ConfigPanel : UserControl
 	{
 		if (PTLevelRow == null || PTLevel == null || AutoPTLevel == null) return;
 		PTLevelRow.Visibility = AutoPTLevel.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
-		Logger.Log($"PT Level set to {(AutoPTLevel.IsChecked == true ? 0 : PTLevel.Value)}");
+		ushort ptValue = (ushort)(AutoPTLevel.IsChecked == true ? 0 : PTLevel.Value);
+        ControlStream.SendAsync([(byte)TCPCommands.SET_PT_LEVEL, ..BitConverter.GetBytes(ptValue)]);
+        Logger.Log($"PT Level set to {ptValue}");
 	}
 	private void OnPTLevelChanged(object sender, RoutedEventArgs e)
     {
         if (PTLevel == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_PT_LEVEL, ..BitConverter.GetBytes(PTLevel.Value)]);
         Logger.Log($"PT level set to {PTLevel.Value}");
     }
 	private void OnAutoMinStepsChanged(object sender, RoutedEventArgs e)
 	{
 		if (MinStepsRow == null || MinSteps == null || AutoMinSteps == null) return;
 		MinStepsRow.Visibility = AutoMinSteps.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
-		Logger.Log($"Minimum frame steps set to {(AutoMinSteps.IsChecked == true ? 0 : MinSteps.Value)}");
+		ushort minStepsValue = (ushort)(AutoMinSteps.IsChecked == true ? 0 : MinSteps.Value);
+        ControlStream.SendAsync([(byte)TCPCommands.SET_MIN_FRAME_STEPS, ..BitConverter.GetBytes(minStepsValue)]);
+        Logger.Log($"Minimum frame steps set to {minStepsValue}");
 	}
 	private void OnMinStepsChanged(object sender, RoutedEventArgs e)
     {
         if (MinSteps == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_MIN_FRAME_STEPS, ..BitConverter.GetBytes(MinSteps.Value)]);
         Logger.Log($"Minimum frame steps set to {MinSteps.Value}");
     }
 	private void OnScanSpeedChanged(object sender, RoutedEventArgs e)
     {
         if (ScanSpeed == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_SCAN_SPEED, ..BitConverter.GetBytes(ScanSpeed.Value)]);
         Logger.Log($"Scan speed set to {ScanSpeed.Value}");
     }
     private void OnStallTimeChanged(object sender, RoutedEventArgs e)
     {
         if (StallTime == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_STALL_TIME, ..BitConverter.GetBytes(StallTime.Value)]);
         Logger.Log($"Stall time set to {StallTime.Value}");
     }
 	private void OnUVLevelChanged(object sender, RoutedEventArgs e)
     {
         if (UVLevel == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_UV_LEVEL, ..BitConverter.GetBytes(UVLevel.Value)]);
         Logger.Log($"UV level set to {UVLevel.Value}");
     }
     private void OnFilmTypeChanged(object sender, RoutedEventArgs e)
     {
         if (FilmType == null) return;
+        ControlStream.SendAsync([(byte)TCPCommands.SET_FILM_TYPE, ..BitConverter.GetBytes((ushort)FilmType.SelectedIndex)]);
         Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
     }
 }

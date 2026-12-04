@@ -18,11 +18,11 @@ internal class ArduinoService: IDisposable
 		get;
 		set { field = value; SendCommand(value == FilmTypes.Super8 ? SET_SUPER_8 : SET_REGULAR_8); }
 	} = FilmTypes.Super8;
-	public short PTLevel { get; set { field = value; SendCommand(SET_PT_LEVEL, field); } } = 0;
-	public short MinFrameSteps { get; set { field = value; SendCommand(SET_MIN_FRAME_STEPS, field); } } = 0;
-	public short ScanSpeed { get; set { field = value; SendCommand(SET_SCAN_SPEED, field); } } = 5;
-	public short StallTime { get; set { field = value; SendCommand(SET_STALL_TIME, field); } } = 350;
-	public short UVLevel { get; set { field = value; SendCommand(SET_UV_LEVEL, field); } } = 145;
+	public ushort PTLevel { get; set { field = value; SendCommand(SET_PT_LEVEL, field); } } = 0;
+	public ushort MinFrameSteps { get; set { field = value; SendCommand(SET_MIN_FRAME_STEPS, field); } } = 0;
+	public ushort ScanSpeed { get; set { field = value; SendCommand(SET_SCAN_SPEED, field); } } = 5;
+	public ushort StallTime { get; set { field = value; SendCommand(SET_STALL_TIME, field); } } = 350;
+	public ushort UVLevel { get; set { field = value; SendCommand(SET_UV_LEVEL, field); } } = 145;
 
 	public void Start()
 	{

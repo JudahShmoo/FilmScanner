@@ -10,4 +10,4 @@ public enum TCPCommands : byte
 	SET_STALL_TIME = 0x07,
 	SET_UV_LEVEL = 0x08
 }
-public enum FilmTypes : short { Super8, Regular8 }
+public enum FilmTypes : ushort { Super8, Regular8 }

@@ -11,6 +11,7 @@ public class TcpConnection : IDisposable
 	private readonly int messageSize;
 	private readonly Lock streamLock = new();
 	private readonly SemaphoreSlim sendLock = new(1, 1);
+	private readonly Queue<byte[]> pendingMessages = new();
 	private NetworkStream? activeStream;
 	private bool open = false;
 
@@ -35,6 +36,7 @@ public class TcpConnection : IDisposable
 			{
 				while (open)
 				{
+					NetworkStream? connectedStream = null;
 					try
 					{
 						using TcpClient client = await listener.AcceptTcpClientAsync();
@@ -44,8 +46,23 @@ public class TcpConnection : IDisposable
 						OnClientConnected?.Invoke();
 
 						using NetworkStream stream = client.GetStream();
-						lock (streamLock)
-							activeStream = stream;
+						connectedStream = stream;
+						await sendLock.WaitAsync();
+						try
+						{
+							lock (streamLock)
+								activeStream = stream;
+
+							while (pendingMessages.TryPeek(out byte[]? pendingMessage))
+							{
+								await WriteExact(stream, pendingMessage);
+								pendingMessages.Dequeue();
+							}
+						}
+						finally
+						{
+							sendLock.Release();
+						}
 
 						byte[] message = new byte[messageSize];
 						while (open)
@@ -61,12 +78,6 @@ public class TcpConnection : IDisposable
                             Buffer.BlockCopy(message, 0, copy, 0, message.Length);
 
                             OnMessageReceived?.Invoke(copy);
-						}
-
-						lock (streamLock)
-						{
-							if (ReferenceEquals(activeStream, stream))
-								activeStream = null;
 						}
 
 						Logger.Warning($"Client disconnected from {remoteEndPoint}");
@@ -89,6 +100,23 @@ public class TcpConnection : IDisposable
 					}
 					finally
 					{
+						if (connectedStream is not null)
+						{
+							await sendLock.WaitAsync();
+							try
+							{
+								lock (streamLock)
+								{
+									if (ReferenceEquals(activeStream, connectedStream))
+										activeStream = null;
+								}
+							}
+							finally
+							{
+								sendLock.Release();
+							}
+						}
+
 						IsConnected = false;
 						OnClientDisconnected?.Invoke();
 					}
@@ -102,7 +130,7 @@ public class TcpConnection : IDisposable
 		}
 	}
 
-	public async Task SendAsync(byte[] message)
+	public async void SendAsync(byte[] message)
 	{
 		ArgumentNullException.ThrowIfNull(message);
 		if (message.Length != messageSize)
@@ -115,8 +143,14 @@ public class TcpConnection : IDisposable
 			lock (streamLock)
 				stream = activeStream;
 
-			if (!open || stream is null)
-				throw new InvalidOperationException("No client is connected");
+			if (!open)
+				throw new InvalidOperationException("Connection is closed");
+
+			if (stream is null)
+			{
+				pendingMessages.Enqueue((byte[])message.Clone());
+				return;
+			}
 
 			await WriteExact(stream, message);
 		}

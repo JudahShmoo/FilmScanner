@@ -80,7 +80,7 @@ while (!shutdown.IsCancellationRequested)
 					frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
 					Task arduinoTask = arduinoService.GetNextFrame(cancellationToken);
-                    await writeTask; await arduinoTask;
+					await writeTask; await arduinoTask;
 				}
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
@@ -130,8 +130,8 @@ while (!shutdown.IsCancellationRequested)
 				byte[] command = new byte[3];
 				while (!shutdown.IsCancellationRequested && await ReadExact(controlStream, command, shutdown.Token) == command.Length)
 				{
-					short argument = (short)(command[1] | (command[2] << 8));
-                    switch ((TCPCommands)command[0])
+					ushort argument = (ushort)(command[1] | (command[2] << 8));
+					switch ((TCPCommands)command[0])
 					{
 						case TCPCommands.START_SCAN:
 							StartScan();
@@ -140,24 +140,24 @@ while (!shutdown.IsCancellationRequested)
 							StopScan();
 							break;
 						case TCPCommands.SET_FILM_TYPE:
-                            arduinoService.FilmType = (FilmTypes)argument;
-                            break;
-                        case TCPCommands.SET_PT_LEVEL:
-                            arduinoService.PTLevel = argument;
-                            break;
-                        case TCPCommands.SET_MIN_FRAME_STEPS:
-                            arduinoService.MinFrameSteps = argument;
-                            break;
-                        case TCPCommands.SET_SCAN_SPEED:
-                            arduinoService.ScanSpeed = argument;
-                            break;
-                        case TCPCommands.SET_STALL_TIME:
-                            arduinoService.StallTime = argument;
-                            break;
-                        case TCPCommands.SET_UV_LEVEL:
-                            arduinoService.UVLevel = argument;
-                            break;
-                        default:
+							arduinoService.FilmType = (FilmTypes)argument;
+							break;
+						case TCPCommands.SET_PT_LEVEL:
+							arduinoService.PTLevel = argument;
+							break;
+						case TCPCommands.SET_MIN_FRAME_STEPS:
+							arduinoService.MinFrameSteps = argument;
+							break;
+						case TCPCommands.SET_SCAN_SPEED:
+							arduinoService.ScanSpeed = argument;
+							break;
+						case TCPCommands.SET_STALL_TIME:
+							arduinoService.StallTime = argument;
+							break;
+						case TCPCommands.SET_UV_LEVEL:
+							arduinoService.UVLevel = argument;
+							break;
+						default:
 							Console.WriteLine($"Unknown command: {command[0]}");
 							break;
 					}
