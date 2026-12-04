@@ -1,4 +1,8 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<PiHost>super8@super8.local</PiHost>
+		<PiDirectory>~/Pi</PiDirectory>
+	</PropertyGroup>
 
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
@@ -7,6 +11,14 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="System.Device.Gpio" Version="3.2.0" />
+	</ItemGroup>
+
+	<Target Name="DeployToPi" AfterTargets="Publish">
+		<Exec Command="scp -r $(PublishDir)* $(PiHost):$(PiDirectory)/" />
+	</Target>
 	
 	<ItemGroup>
 		<None Include="example.raw">

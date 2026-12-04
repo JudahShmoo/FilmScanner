@@ -14,6 +14,7 @@ static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken
 	return offset;
 }
 
+using ArduinoService arduinoService = new();
 using CameraService cameraService = new();
 
 byte[] frame = new byte[18580480];
@@ -77,7 +78,8 @@ while (!shutdown.IsCancellationRequested)
 				while (!cancellationToken.IsCancellationRequested)
 				{
 					frame = await cameraService.CaptureImage();
-					ValueTask writeTask = captureStream.WriteAsync(frame);
+					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
+					arduinoService.GetNextFrame();
 					Task arduinoTask = Task.Delay(800, cancellationToken); // Simulate Arduino delay
 					await writeTask; await arduinoTask;
 				}
@@ -108,6 +110,7 @@ while (!shutdown.IsCancellationRequested)
 			if (scanning) return;
 			Console.WriteLine("Scanning...");
 			scanning = true;
+			arduinoService.Start();
 			scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
 			scanTask = ScanLoop(scanCancellation.Token);
 		}
@@ -118,6 +121,7 @@ while (!shutdown.IsCancellationRequested)
 			Console.WriteLine("Stopping...");
 			scanCancellation!.Cancel();
 			scanning = false;
+			arduinoService.Stop();
 		}
 
 		async Task ReadCommands()
