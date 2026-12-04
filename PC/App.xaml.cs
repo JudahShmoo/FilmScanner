@@ -19,5 +19,6 @@ public partial class App : Application
 	{
 		Logger.Log("PC application shutting down");
 		CaptureStream.Dispose();
+		ControlStream.Dispose();
 	}
 }

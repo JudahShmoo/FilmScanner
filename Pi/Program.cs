@@ -79,7 +79,7 @@ while (!shutdown.IsCancellationRequested)
 				{
 					frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
-					Task arduinoTask = arduinoService.GetNextFrame();
+					Task arduinoTask = arduinoService.GetNextFrame(cancellationToken);
                     await writeTask; await arduinoTask;
 				}
 			}
@@ -130,15 +130,34 @@ while (!shutdown.IsCancellationRequested)
 				byte[] command = new byte[3];
 				while (!shutdown.IsCancellationRequested && await ReadExact(controlStream, command, shutdown.Token) == command.Length)
 				{
-					switch (command[0])
+					short argument = (short)(command[1] | (command[2] << 8));
+                    switch ((TCPCommands)command[0])
 					{
-						case 0x01:
+						case TCPCommands.START_SCAN:
 							StartScan();
 							break;
-						case 0x02:
+						case TCPCommands.STOP_SCAN:
 							StopScan();
 							break;
-						default:
+						case TCPCommands.SET_FILM_TYPE:
+                            arduinoService.FilmType = (FilmTypes)argument;
+                            break;
+                        case TCPCommands.SET_PT_LEVEL:
+                            arduinoService.PTLevel = argument;
+                            break;
+                        case TCPCommands.SET_MIN_FRAME_STEPS:
+                            arduinoService.MinFrameSteps = argument;
+                            break;
+                        case TCPCommands.SET_SCAN_SPEED:
+                            arduinoService.ScanSpeed = argument;
+                            break;
+                        case TCPCommands.SET_STALL_TIME:
+                            arduinoService.StallTime = argument;
+                            break;
+                        case TCPCommands.SET_UV_LEVEL:
+                            arduinoService.UVLevel = argument;
+                            break;
+                        default:
 							Console.WriteLine($"Unknown command: {command[0]}");
 							break;
 					}

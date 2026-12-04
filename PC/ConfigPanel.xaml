@@ -6,7 +6,7 @@
 	xmlns:local="clr-namespace:PC"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:uc="clr-namespace:PC.Controls"
-	d:DesignHeight="365.872"
+	d:DesignHeight="448.539"
 	d:DesignWidth="247.124"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
@@ -79,7 +79,66 @@
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
-			<GroupBox Header="Scan Settings" />
+			<GroupBox Header="Scan Settings">
+				<StackPanel>
+					<uc:SettingsRow Label="Film Type">
+						<ComboBox
+							x:Name="FilmType"
+							HorizontalAlignment="Right"
+							SelectedIndex="0"
+							SelectionChanged="OnFilmTypeChanged">
+							<ComboBoxItem Content="Super 8" />
+							<ComboBoxItem Content="Regular 8" />
+						</ComboBox>
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="Auto PT Level">
+						<CheckBox
+							IsChecked="True"
+							x:Name="AutoPTLevel"
+							HorizontalAlignment="Right"
+							Checked="OnAutoPTLevelChanged"
+							Unchecked="OnAutoPTLevelChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow x:Name="PTLevelRow" Label="PT Level" Visibility="Collapsed">
+						<uc:UIntBox
+							x:Name="PTLevel"
+							DefaultValue="0"
+							ValueChanged="OnPTLevelChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="Auto Min Steps">
+						<CheckBox
+							IsChecked="True"
+							x:Name="AutoMinSteps"
+							HorizontalAlignment="Right"
+							Checked="OnAutoMinStepsChanged"
+							Unchecked="OnAutoMinStepsChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow x:Name="MinStepsRow" Label="Min Steps" Visibility="Collapsed">
+						<uc:UIntBox
+							x:Name="MinSteps"
+							DefaultValue="0"
+							ValueChanged="OnMinStepsChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="Scan Speed">
+						<uc:UIntBox
+							x:Name="ScanSpeed"
+							DefaultValue="5"
+							ValueChanged="OnScanSpeedChanged" />
+						</uc:SettingsRow>
+					<uc:SettingsRow Label="Stall Time (ms)">
+						<uc:UIntBox
+							x:Name="StallTime"
+							DefaultValue="350"
+							ValueChanged="OnStallTimeChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="UV Level">
+						<uc:UIntBox
+							x:Name="UVLevel"
+							DefaultValue="145"
+							ValueChanged="OnUVLevelChanged" />
+					</uc:SettingsRow>
+				</StackPanel>
+			</GroupBox>
 			<GroupBox Header="Misc Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Plotter Enabled">

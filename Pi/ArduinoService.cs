@@ -10,16 +10,19 @@ internal class ArduinoService: IDisposable
 	public ArduinoService(byte ArduinoAddress = 0x10, int I2cBus = 1)
 	{
 		i2c = I2cDevice.Create(new I2cConnectionSettings(I2cBus, ArduinoAddress));
-
 		SendCommand(RESET_CONTROLLER);
 		SendCommand(REPORT_PLOTTER_INFO);
-		SendCommand(SET_SUPER_8);
-		SendCommand(SET_PT_LEVEL, 0);
-		SendCommand(SET_MIN_FRAME_STEPS, 0);
-		SendCommand(SET_SCAN_SPEED, 5);
-		SendCommand(SET_STALL_TIME, 350);
-		SendCommand(SET_UV_LEVEL, 145);
 	}
+	public FilmTypes FilmType
+	{
+		get;
+		set { field = value; SendCommand(value == FilmTypes.Super8 ? SET_SUPER_8 : SET_REGULAR_8); }
+	} = FilmTypes.Super8;
+	public short PTLevel { get; set { field = value; SendCommand(SET_PT_LEVEL, field); } } = 0;
+	public short MinFrameSteps { get; set { field = value; SendCommand(SET_MIN_FRAME_STEPS, field); } } = 0;
+	public short ScanSpeed { get; set { field = value; SendCommand(SET_SCAN_SPEED, field); } } = 5;
+	public short StallTime { get; set { field = value; SendCommand(SET_STALL_TIME, field); } } = 350;
+	public short UVLevel { get; set { field = value; SendCommand(SET_UV_LEVEL, field); } } = 145;
 
 	public void Start()
 	{
@@ -33,7 +36,7 @@ internal class ArduinoService: IDisposable
 		if (frameIndex++ % 3 == 0)
 			SendCommand(RUN_FILM_COLLECTION);
 
-        Stopwatch elapsed = Stopwatch.StartNew();
+		Stopwatch elapsed = Stopwatch.StartNew();
 		while (elapsed.Elapsed < TimeSpan.FromSeconds(30))
 		{
 			cancellationToken.ThrowIfCancellationRequested();

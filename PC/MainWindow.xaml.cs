@@ -15,16 +15,21 @@ namespace PC;
 
 public partial class MainWindow : Window
 {
+	private readonly TcpConnection captureStream;
+	private readonly TcpConnection controlStream;
+	private volatile bool windowClosed;
+
 	public MainWindow()
 	{
 		InitializeComponent();
+		App app = (App)Application.Current;
+		captureStream = app.CaptureStream;
+		controlStream = app.ControlStream;
 		Logger.OnLog += OnLog;
 		Logger.Log("Main window initialized");
 		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
-		((App)Application.Current).CaptureStream.OnMessageReceived += OnCaptureFrame;
+		captureStream.OnMessageReceived += OnCaptureFrame;
 		Closed += OnMainWindowClosed;
-		TcpConnection captureStream = ((App)Application.Current).CaptureStream;
-		TcpConnection controlStream = ((App)Application.Current).ControlStream;
 		captureStream.OnClientConnected += OnClientConnectionChanged;
 		captureStream.OnClientDisconnected += OnClientConnectionChanged;
 		controlStream.OnClientConnected += OnClientConnectionChanged;
@@ -33,11 +38,15 @@ public partial class MainWindow : Window
 
 	private void OnClientConnectionChanged()
 	{
-		TcpConnection captureStream = ((App)Application.Current).CaptureStream;
-		TcpConnection controlStream = ((App)Application.Current).ControlStream;
+		if (windowClosed || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+			return;
+
 		bool connected = captureStream.IsConnected && controlStream.IsConnected;
 		Dispatcher.Invoke(() =>
 		{
+			if (windowClosed)
+				return;
+
 			if (connected)
 			{
 				StatusText.Text = "Connected";
@@ -92,7 +101,12 @@ public partial class MainWindow : Window
 
 	private void OnMainWindowClosed(object? sender, EventArgs e)
 	{
-		((App)Application.Current).CaptureStream.OnMessageReceived -= OnCaptureFrame;
+		windowClosed = true;
+		captureStream.OnMessageReceived -= OnCaptureFrame;
+		captureStream.OnClientConnected -= OnClientConnectionChanged;
+		captureStream.OnClientDisconnected -= OnClientConnectionChanged;
+		controlStream.OnClientConnected -= OnClientConnectionChanged;
+		controlStream.OnClientDisconnected -= OnClientConnectionChanged;
 		Logger.Log("Main window closed");
 		Logger.OnLog -= OnLog;
 	}
@@ -186,16 +200,15 @@ public partial class MainWindow : Window
 	private readonly Brush greenBrush = new SolidColorBrush(Color.FromRgb(76, 175, 80));
 	private async void OnScanClicked(object sender, RoutedEventArgs e)
 	{
-		TcpConnection controlStream = ((App)Application.Current).ControlStream;
-        if (isScanning = !isScanning)
+		if (isScanning = !isScanning)
 		{
-			await controlStream.SendAsync([0x01, 0, 0]);
+			await controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((short)0)]);
             ScanButton.Background = Brushes.Red;
 			ScanButton.Content = "Stop";
 		}
 		else
         {
-            await controlStream.SendAsync([0x02, 0, 0]);
+            await controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((short)0)]);
 			ScanButton.Background = greenBrush;
 			ScanButton.Content = "Scan";
 		}

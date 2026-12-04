@@ -50,8 +50,15 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes((ushort)0xFFFF),													// White level
 				..BitConverter.GetBytes(2.3f),																// Red gain
 				..BitConverter.GetBytes(1.9f),																// Blue gain
-				..BitConverter.GetBytes((ushort)9000)														// Exposure time
-			];
+				..BitConverter.GetBytes((ushort)9000),														// Exposure time
+				..BitConverter.GetBytes((ushort)FilmTypes.Super8),											// Film type
+				0b11,																						// flags: Auto PT level, Auto min steps
+				..BitConverter.GetBytes((ushort)0),															// PT level
+				..BitConverter.GetBytes((ushort)0),															// Min frame steps
+				5,																							// Scan speed
+				..BitConverter.GetBytes((ushort)350),														// Stall time
+				..BitConverter.GetBytes((ushort)145)														// UV level
+            ];
 			File.WriteAllBytes("config.bin", bytes);
 		}
 		else bytes = File.ReadAllBytes("config.bin");
@@ -66,9 +73,18 @@ public partial class ConfigPanel : UserControl
 		RedGain.SetValue(BitConverter.ToSingle(bytes, 10));
 		BlueGain.SetValue(BitConverter.ToSingle(bytes, 14));
 		ExposureTime.SetValue(BitConverter.ToUInt16(bytes, 18));
-	}
 
-	private static void SaveCurrentConfigs()
+        FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 20);
+		AutoPTLevel.IsChecked = (bytes[22] & 0b01) != 0;
+		AutoMinSteps.IsChecked = (bytes[22] & 0b10) != 0;
+        PTLevel.SetValue(BitConverter.ToUInt16(bytes, 23));
+        MinSteps.SetValue(BitConverter.ToUInt16(bytes, 25));
+        ScanSpeed.SetValue(bytes[27]);
+        StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
+        UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
+    }
+
+	private void SaveCurrentConfigs()
 	{
 		try
 		{
@@ -80,8 +96,16 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes(Frame.WhiteLevel),
 				..BitConverter.GetBytes(Frame.RedGain),
 				..BitConverter.GetBytes(Frame.BlueGain),
-				..BitConverter.GetBytes((ushort)9000)
-			];
+				..BitConverter.GetBytes((ushort)9000),
+				..BitConverter.GetBytes((ushort)FilmType.SelectedIndex),
+				(byte)(	(AutoPTLevel.IsChecked  == true ? 0b01 : 0) |
+						(AutoMinSteps.IsChecked == true ? 0b10 : 0)),
+                ..BitConverter.GetBytes(PTLevel.Value),
+				..BitConverter.GetBytes(MinSteps.Value),
+				(byte)ScanSpeed.Value,
+				..BitConverter.GetBytes(StallTime.Value),
+				..BitConverter.GetBytes(UVLevel.Value)
+            ];
 			File.WriteAllBytes("config.bin", bytes);
 			Logger.Log("Current configs saved");
 		}
@@ -125,4 +149,47 @@ public partial class ConfigPanel : UserControl
 		Frame.ColorFilterArray = ColorFilterArray.FromBrushes(ColourButton0.Colour, ColourButton1.Colour, ColourButton2.Colour, ColourButton3.Colour);
 		Logger.Log($"Colour filter array set to {Frame.ColorFilterArray.A}/{Frame.ColorFilterArray.B}/{Frame.ColorFilterArray.C}/{Frame.ColorFilterArray.D}");
 	}
+
+	private void OnAutoPTLevelChanged(object sender, RoutedEventArgs e)
+	{
+		if (PTLevelRow == null || PTLevel == null || AutoPTLevel == null) return;
+		PTLevelRow.Visibility = AutoPTLevel.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+		Logger.Log($"PT Level set to {(AutoPTLevel.IsChecked == true ? 0 : PTLevel.Value)}");
+	}
+	private void OnPTLevelChanged(object sender, RoutedEventArgs e)
+    {
+        if (PTLevel == null) return;
+        Logger.Log($"PT level set to {PTLevel.Value}");
+    }
+	private void OnAutoMinStepsChanged(object sender, RoutedEventArgs e)
+	{
+		if (MinStepsRow == null || MinSteps == null || AutoMinSteps == null) return;
+		MinStepsRow.Visibility = AutoMinSteps.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
+		Logger.Log($"Minimum frame steps set to {(AutoMinSteps.IsChecked == true ? 0 : MinSteps.Value)}");
+	}
+	private void OnMinStepsChanged(object sender, RoutedEventArgs e)
+    {
+        if (MinSteps == null) return;
+        Logger.Log($"Minimum frame steps set to {MinSteps.Value}");
+    }
+	private void OnScanSpeedChanged(object sender, RoutedEventArgs e)
+    {
+        if (ScanSpeed == null) return;
+        Logger.Log($"Scan speed set to {ScanSpeed.Value}");
+    }
+    private void OnStallTimeChanged(object sender, RoutedEventArgs e)
+    {
+        if (StallTime == null) return;
+        Logger.Log($"Stall time set to {StallTime.Value}");
+    }
+	private void OnUVLevelChanged(object sender, RoutedEventArgs e)
+    {
+        if (UVLevel == null) return;
+        Logger.Log($"UV level set to {UVLevel.Value}");
+    }
+    private void OnFilmTypeChanged(object sender, RoutedEventArgs e)
+    {
+        if (FilmType == null) return;
+        Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
+    }
 }
