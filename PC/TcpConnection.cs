@@ -57,8 +57,10 @@ public class TcpConnection : IDisposable
 									Logger.Warning($"Connection ended after only {bytesRead} of {message.Length} frame bytes");
 								break;
 							}
+                            byte[] copy = new byte[message.Length];
+                            Buffer.BlockCopy(message, 0, copy, 0, message.Length);
 
-							OnMessageReceived?.Invoke(message);
+                            OnMessageReceived?.Invoke(copy);
 						}
 
 						lock (streamLock)

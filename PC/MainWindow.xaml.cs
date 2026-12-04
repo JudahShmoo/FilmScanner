@@ -187,15 +187,15 @@ public partial class MainWindow : Window
 	private async void OnScanClicked(object sender, RoutedEventArgs e)
 	{
 		TcpConnection controlStream = ((App)Application.Current).ControlStream;
-		if (isScanning = !isScanning)
+        if (isScanning = !isScanning)
 		{
 			await controlStream.SendAsync([0x01, 0, 0]);
-			ScanButton.Background = Brushes.Red;
+            ScanButton.Background = Brushes.Red;
 			ScanButton.Content = "Stop";
 		}
 		else
-		{
-			await controlStream.SendAsync([0x02, 0, 0]);
+        {
+            await controlStream.SendAsync([0x02, 0, 0]);
 			ScanButton.Background = greenBrush;
 			ScanButton.Content = "Scan";
 		}

@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using Pi;
+using System.Diagnostics;
 using System.Net.Sockets;
 
 static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken cancellationToken)
@@ -13,7 +14,9 @@ static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken
 	return offset;
 }
 
-byte[] frame = File.ReadAllBytes("example.raw");
+using CameraService cameraService = new();
+
+byte[] frame = new byte[18580480];
 using CancellationTokenSource shutdown = new();
 
 Console.CancelKeyPress += (sender, e) =>
@@ -66,22 +69,17 @@ while (!shutdown.IsCancellationRequested)
 		using NetworkStream captureStream = frameClient.GetStream();
 		TaskCompletionSource connectionLost = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-		async Task CaptureFrame(CancellationToken cancellationToken)
-		{
-			Stopwatch watch = Stopwatch.StartNew();
-			await captureStream.WriteAsync(frame, cancellationToken);
-			watch.Stop();
-			Console.WriteLine($"Write time: {watch.ElapsedMilliseconds} ms");
-		}
-
 		async Task ScanLoop(CancellationToken cancellationToken)
 		{
+			Console.WriteLine("Scan loop started");
 			try
 			{
 				while (!cancellationToken.IsCancellationRequested)
 				{
-					await CaptureFrame(cancellationToken);
-					await Task.Delay(1000, cancellationToken);
+					frame = await cameraService.CaptureImage();
+					ValueTask writeTask = captureStream.WriteAsync(frame);
+					Task arduinoTask = Task.Delay(800, cancellationToken); // Simulate Arduino delay
+					await writeTask; await arduinoTask;
 				}
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
@@ -98,6 +96,10 @@ while (!shutdown.IsCancellationRequested)
 			catch (ObjectDisposedException)
 			{
 				connectionLost.TrySetResult();
+			}
+			finally
+			{
+				Console.WriteLine("Scan loop ended");
 			}
 		}
 
