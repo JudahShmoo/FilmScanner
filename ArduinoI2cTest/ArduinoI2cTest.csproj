@@ -9,8 +9,7 @@
 	</PropertyGroup>
 
 	<PropertyGroup>
-		<PiHost>super8@192.168.1.126</PiHost>
-		<PiSshOptions>-4 -o HostKeyAlias=super8.local</PiSshOptions>
+		<PiHost>super8@super8.local</PiHost>
 		<PiDirectory>~/ArduinoI2cTest</PiDirectory>
 	</PropertyGroup>
 
@@ -19,9 +18,7 @@
 	</ItemGroup>
 
 	<Target Name="DeployToPi" AfterTargets="Publish">
-		<Exec Command="ssh $(PiSshOptions) \&quot;$(PiHost)\&quot; \&quot;mkdir -p $(PiDirectory)\&quot;" />
-		<Exec Command="scp $(PiSshOptions) -r \&quot;$(PublishDir)*\&quot; \&quot;$(PiHost):$(PiDirectory)/\&quot;" />
-		<Exec Command="ssh $(PiSshOptions) \&quot;$(PiHost)\&quot; \&quot;chmod +x $(PiDirectory)/ArduinoI2cTest\&quot;" />
+		<Exec Command="scp -r $(PublishDir)* $(PiHost):$(PiDirectory)/" />
 	</Target>
 
 </Project>
