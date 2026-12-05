@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Text;
@@ -16,11 +17,9 @@ using System.Windows.Shapes;
 namespace PC;
 public partial class ConfigPanel : UserControl
 {
-    TcpConnection ControlStream => ((App)Application.Current).ControlStream;
     public ConfigPanel()
 	{
 		InitializeComponent();
-		LoadStartingConfigs();
 		Loaded += OnLoaded;
 	}
 
@@ -28,6 +27,7 @@ public partial class ConfigPanel : UserControl
 	{
 		if (Window.GetWindow(this) is Window window)
 		{
+			LoadStartingConfigs();
 			window.Closed -= OnClosed;
 			window.Closed += OnClosed;
 		}
@@ -150,19 +150,24 @@ public partial class ConfigPanel : UserControl
 		Frame.ColorFilterArray = ColorFilterArray.FromBrushes(ColourButton0.Colour, ColourButton1.Colour, ColourButton2.Colour, ColourButton3.Colour);
 		Logger.Log($"Colour filter array set to {Frame.ColorFilterArray.A}/{Frame.ColorFilterArray.B}/{Frame.ColorFilterArray.C}/{Frame.ColorFilterArray.D}");
 	}
-
+	
+	private void SetSetting(TCPCommands command, ushort value)
+	{
+		if (DesignerProperties.GetIsInDesignMode(this)) return;
+		((App)Application.Current).ControlStream?.SendAsync([(byte)command, .. BitConverter.GetBytes(value)]);
+	}
 	private void OnAutoPTLevelChanged(object sender, RoutedEventArgs e)
 	{
 		if (PTLevelRow == null || PTLevel == null || AutoPTLevel == null) return;
 		PTLevelRow.Visibility = AutoPTLevel.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
 		ushort ptValue = (ushort)(AutoPTLevel.IsChecked == true ? 0 : PTLevel.Value);
-        ControlStream.SendAsync([(byte)TCPCommands.SET_PT_LEVEL, ..BitConverter.GetBytes(ptValue)]);
+		SetSetting(TCPCommands.SET_PT_LEVEL, ptValue);
         Logger.Log($"PT Level set to {ptValue}");
 	}
 	private void OnPTLevelChanged(object sender, RoutedEventArgs e)
     {
         if (PTLevel == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_PT_LEVEL, ..BitConverter.GetBytes(PTLevel.Value)]);
+		SetSetting(TCPCommands.SET_PT_LEVEL, PTLevel.Value);
         Logger.Log($"PT level set to {PTLevel.Value}");
     }
 	private void OnAutoMinStepsChanged(object sender, RoutedEventArgs e)
@@ -170,37 +175,37 @@ public partial class ConfigPanel : UserControl
 		if (MinStepsRow == null || MinSteps == null || AutoMinSteps == null) return;
 		MinStepsRow.Visibility = AutoMinSteps.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
 		ushort minStepsValue = (ushort)(AutoMinSteps.IsChecked == true ? 0 : MinSteps.Value);
-        ControlStream.SendAsync([(byte)TCPCommands.SET_MIN_FRAME_STEPS, ..BitConverter.GetBytes(minStepsValue)]);
+		SetSetting(TCPCommands.SET_MIN_FRAME_STEPS, minStepsValue);
         Logger.Log($"Minimum frame steps set to {minStepsValue}");
 	}
 	private void OnMinStepsChanged(object sender, RoutedEventArgs e)
     {
         if (MinSteps == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_MIN_FRAME_STEPS, ..BitConverter.GetBytes(MinSteps.Value)]);
+		SetSetting(TCPCommands.SET_MIN_FRAME_STEPS, MinSteps.Value);
         Logger.Log($"Minimum frame steps set to {MinSteps.Value}");
     }
 	private void OnScanSpeedChanged(object sender, RoutedEventArgs e)
     {
         if (ScanSpeed == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_SCAN_SPEED, ..BitConverter.GetBytes(ScanSpeed.Value)]);
+		SetSetting(TCPCommands.SET_SCAN_SPEED, (ushort)ScanSpeed.Value);
         Logger.Log($"Scan speed set to {ScanSpeed.Value}");
     }
     private void OnStallTimeChanged(object sender, RoutedEventArgs e)
     {
         if (StallTime == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_STALL_TIME, ..BitConverter.GetBytes(StallTime.Value)]);
+		SetSetting(TCPCommands.SET_STALL_TIME, StallTime.Value);
         Logger.Log($"Stall time set to {StallTime.Value}");
     }
 	private void OnUVLevelChanged(object sender, RoutedEventArgs e)
     {
         if (UVLevel == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_UV_LEVEL, ..BitConverter.GetBytes(UVLevel.Value)]);
+		SetSetting(TCPCommands.SET_UV_LEVEL, UVLevel.Value);
         Logger.Log($"UV level set to {UVLevel.Value}");
     }
     private void OnFilmTypeChanged(object sender, RoutedEventArgs e)
     {
         if (FilmType == null) return;
-        ControlStream.SendAsync([(byte)TCPCommands.SET_FILM_TYPE, ..BitConverter.GetBytes((ushort)FilmType.SelectedIndex)]);
+		SetSetting(TCPCommands.SET_FILM_TYPE, (ushort)FilmType.SelectedIndex);
         Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
     }
 }
