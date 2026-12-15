@@ -85,13 +85,21 @@ public partial class MainWindow : Window
 		});
 	}
 
-	private void OnCaptureFrame(byte[] frame)
+	private void OnCaptureFrame(byte[] frameBytes)
 	{
 		try
 		{
-			WriteableBitmap bitmap = new Frame(frame).ToBitmap();
+			Frame frame = new(frameBytes);
+			WriteableBitmap bitmap = frame.ToBitmap();
+			byte[] dngBytes = frame.ToDNG();
 			Dispatcher.Invoke(() => Preview.Source = bitmap);
-			Logger.Success($"Capture frame rendered ({frame.Length} bytes)");
+			using FileStream fileStream = new(
+				System.IO.Path.Combine(configPanel.CurrentSaveDirectory,
+				$"{configPanel.CurrentFilePrefix}{++configPanel.CurrentPhotoIndex:D4}.dng"),
+				FileMode.Create, FileAccess.Write
+			);
+			fileStream.Write(dngBytes, 0, dngBytes.Length);
+			Logger.Success($"Capture frame saved ({frameBytes.Length} bytes)");
 		}
 		catch (Exception ex)
 		{
@@ -202,6 +210,12 @@ public partial class MainWindow : Window
 	{
 		if (isScanning = !isScanning)
 		{
+			if (configPanel.CurrentSaveDirectory.Length == 0)
+			{
+				Logger.Error("Cannot start scan: Save directory not set");
+				isScanning = false;
+				return;
+			}
 			controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((ushort)0)]);
             ScanButton.Background = Brushes.Red;
 			ScanButton.Content = "Stop";

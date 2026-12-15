@@ -7,7 +7,7 @@
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:uc="clr-namespace:PC.Controls"
 	d:DesignHeight="448.539"
-	d:DesignWidth="247.124"
+	d:DesignWidth="245.624"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 		<StackPanel Margin="5">
@@ -17,6 +17,37 @@
 					<Setter Property="Padding" Value="5" />
 				</Style>
 			</StackPanel.Resources>
+			<GroupBox Header="Save Settings">
+				<StackPanel>
+					<uc:SettingsRow Label="Save Directory">
+						<Button
+							x:Name="SaveButton"
+							Grid.Row="1"
+							Click="OnSaveButtonClicked"
+							Content="Select Directory"
+							FontSize="10" />
+					</uc:SettingsRow>
+					<TextBlock
+						Name="SaveDirectoryText"
+						FontSize="8"
+						Text="C:\Users\Public\Documents"
+						TextAlignment="Right"
+						TextTrimming="CharacterEllipsis"
+						Visibility="Collapsed" />
+					<uc:SettingsRow Label="File Name Prefix">
+						<TextBox
+							Name="FilePrefix"
+							VerticalAlignment="Center"
+							TextChanged="OnFilePrefixChanged" />
+					</uc:SettingsRow>
+					<uc:SettingsRow Label="Current Photo Index">
+						<uc:UIntBox
+							x:Name="PhotoIndex"
+							DefaultValue="0"
+							ValueChanged="OnPhotoIndexChanged" />
+					</uc:SettingsRow>
+				</StackPanel>
+			</GroupBox>
 			<GroupBox Header="Camera Settings">
 				<StackPanel>
 					<uc:SettingsRow Label="Exposure Time (µs)">
@@ -93,13 +124,16 @@
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Auto PT Level">
 						<CheckBox
-							IsChecked="True"
 							x:Name="AutoPTLevel"
 							HorizontalAlignment="Right"
 							Checked="OnAutoPTLevelChanged"
+							IsChecked="True"
 							Unchecked="OnAutoPTLevelChanged" />
 					</uc:SettingsRow>
-					<uc:SettingsRow x:Name="PTLevelRow" Label="PT Level" Visibility="Collapsed">
+					<uc:SettingsRow
+						x:Name="PTLevelRow"
+						Label="PT Level"
+						Visibility="Collapsed">
 						<uc:UIntBox
 							x:Name="PTLevel"
 							DefaultValue="0"
@@ -107,13 +141,16 @@
 					</uc:SettingsRow>
 					<uc:SettingsRow Label="Auto Min Steps">
 						<CheckBox
-							IsChecked="True"
 							x:Name="AutoMinSteps"
 							HorizontalAlignment="Right"
 							Checked="OnAutoMinStepsChanged"
+							IsChecked="True"
 							Unchecked="OnAutoMinStepsChanged" />
 					</uc:SettingsRow>
-					<uc:SettingsRow x:Name="MinStepsRow" Label="Min Steps" Visibility="Collapsed">
+					<uc:SettingsRow
+						x:Name="MinStepsRow"
+						Label="Min Steps"
+						Visibility="Collapsed">
 						<uc:UIntBox
 							x:Name="MinSteps"
 							DefaultValue="0"
@@ -124,7 +161,7 @@
 							x:Name="ScanSpeed"
 							DefaultValue="5"
 							ValueChanged="OnScanSpeedChanged" />
-						</uc:SettingsRow>
+					</uc:SettingsRow>
 					<uc:SettingsRow Label="Stall Time (ms)">
 						<uc:UIntBox
 							x:Name="StallTime"

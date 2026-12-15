@@ -148,7 +148,7 @@
 			</Grid.Resources>
 
 			<Border Grid.RowSpan="3" Margin="10,10,0,10">
-				<local:ConfigPanel />
+				<local:ConfigPanel x:Name="configPanel" />
 			</Border>
 
 			<Border

@@ -1,18 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using Microsoft.Win32;
 using System.ComponentModel;
-using System.Diagnostics;
 using System.IO;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using static System.Text.Encoding;
 
 namespace PC;
 public partial class ConfigPanel : UserControl
@@ -38,6 +29,39 @@ public partial class ConfigPanel : UserControl
 		SaveCurrentConfigs();
 	}
 
+	public string CurrentSaveDirectory => SaveDirectoryText.Text;
+	public string CurrentFilePrefix => FilePrefix.Text;
+	public ushort CurrentPhotoIndex
+	{
+		get => PhotoIndex.Value;
+		set => PhotoIndex.SetValue(value);
+	}
+	private void OnSaveButtonClicked(object sender, RoutedEventArgs e)
+	{
+		OpenFolderDialog dialog = new();
+		if (dialog.ShowDialog() == true)
+			SetSaveDirectory(dialog.FolderName);
+	}
+	private void SetSaveDirectory(string path)
+	{
+		if (string.IsNullOrEmpty(path)) { SaveDirectoryText.Visibility = Visibility.Collapsed; return; }
+		if (!Directory.Exists(path)) { Logger.Error($"{path} does not exist"); return; }
+
+		Logger.Log($"Set save location to {path}");
+		SaveDirectoryText.Text = path;
+		SaveDirectoryText.Visibility = Visibility.Visible;
+	}
+	private void OnFilePrefixChanged(object sender, TextChangedEventArgs e)
+	{
+		if (FilePrefix == null) return;
+		Logger.Log($"File prefix set to {FilePrefix.Text}");
+	}
+	private void OnPhotoIndexChanged(object sender, RoutedEventArgs e)
+	{
+		if (PhotoIndex == null) return;
+		Logger.Log($"Photo index set to {PhotoIndex.Value}");
+	}
+
 	private void LoadStartingConfigs()
 	{
 		byte[] bytes;
@@ -58,8 +82,11 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes((ushort)0),															// Min frame steps
 				5,																							// Scan speed
 				..BitConverter.GetBytes((ushort)350),														// Stall time
-				..BitConverter.GetBytes((ushort)145)														// UV level
-            ];
+				..BitConverter.GetBytes((ushort)145),														// UV level
+				..BitConverter.GetBytes((ushort)0),															// Current frame index
+				..BitConverter.GetBytes((ushort)0),															// Path size
+				0																							// Prefix size
+			];
 			File.WriteAllBytes("config.bin", bytes);
 		}
 		else bytes = File.ReadAllBytes("config.bin");
@@ -83,7 +110,13 @@ public partial class ConfigPanel : UserControl
         ScanSpeed.SetValue(bytes[27]);
         StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
         UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
-    }
+
+		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 32));
+		ushort parthSize = BitConverter.ToUInt16(bytes, 34);
+		SetSaveDirectory(UTF8.GetString(bytes, 36, parthSize));
+		byte prefixSize = bytes[36 + parthSize];
+		FilePrefix.Text = UTF8.GetString(bytes, 37 + parthSize, prefixSize);
+	}
 
 	private void SaveCurrentConfigs()
 	{
@@ -105,8 +138,13 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes(MinSteps.Value),
 				(byte)ScanSpeed.Value,
 				..BitConverter.GetBytes(StallTime.Value),
-				..BitConverter.GetBytes(UVLevel.Value)
-            ];
+				..BitConverter.GetBytes(UVLevel.Value),
+				..BitConverter.GetBytes(PhotoIndex.Value),
+				..BitConverter.GetBytes((ushort)CurrentSaveDirectory.Length),
+				..UTF8.GetBytes(CurrentSaveDirectory),
+				(byte)CurrentFilePrefix.Length,
+				..UTF8.GetBytes(CurrentFilePrefix)
+			];
 			File.WriteAllBytes("config.bin", bytes);
 			Logger.Log("Current configs saved");
 		}
