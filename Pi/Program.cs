@@ -112,35 +112,7 @@ while (!shutdown.IsCancellationRequested)
 					}
 					catch (ArduinoScanException ex)
 					{
-						Console.WriteLine($"{ex.Message} Reinitializing Arduino...");
-						try
-						{
-							await arduinoService.ReinitializeAsync(cancellationToken);
-							cancellationToken.ThrowIfCancellationRequested();
-							arduinoService.Start();
-							Console.WriteLine("Arduino reinitialized; resuming scan.");
-						}
-						catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
-						{
-						}
-						catch (IOException recoveryError)
-						{
-							scanning = false;
-							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
-							return;
-						}
-						catch (TimeoutException recoveryError)
-						{
-							scanning = false;
-							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
-							return;
-						}
-						catch (ObjectDisposedException recoveryError)
-						{
-							scanning = false;
-							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
-							return;
-						}
+						Console.WriteLine($"{ex.Message} Continuing with the next frame.");
 					}
 				}
 			}

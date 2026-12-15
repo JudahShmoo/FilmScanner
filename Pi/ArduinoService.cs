@@ -85,35 +85,48 @@ internal class ArduinoService: IDisposable
 
 	public async Task ReinitializeAsync(CancellationToken cancellationToken = default)
 	{
-		while (true)
-		{
-			cancellationToken.ThrowIfCancellationRequested();
-			if (!PollResponse().HasValue)
-				break;
-		}
-
 		SendCommand(RESET_CONTROLLER);
 		Stopwatch elapsed = Stopwatch.StartNew();
+		IOException? lastIoException = null;
 		while (elapsed.Elapsed < TimeSpan.FromSeconds(10))
 		{
 			cancellationToken.ThrowIfCancellationRequested();
-			var response = PollResponse();
-			if (response is { } value && value.Item1 == ArduinoResponses.FORCE_INIT)
+			try
 			{
-				ApplySettings();
-				return;
+				var response = PollResponse();
+				if (response is { } value && value.Item1 == ArduinoResponses.FORCE_INIT)
+				{
+					ApplySettings();
+					return;
+				}
+
+				lastIoException = null;
+			}
+			catch (IOException ex)
+			{
+				lastIoException = ex;
 			}
 
 			await Task.Delay(20, cancellationToken);
 		}
 
-		throw new TimeoutException("Timed out waiting for the Arduino to reinitialize.");
+		throw new TimeoutException("Timed out waiting for the Arduino to reinitialize.", lastIoException);
 	}
 
 	public void Dispose()
 	{
-		SendCommand(TERMINATE);
-		i2c?.Dispose();
+		try
+		{
+			SendCommand(TERMINATE);
+		}
+		catch (IOException ex)
+		{
+			Console.Error.WriteLine($"Unable to send Arduino terminate command: {ex.Message}");
+		}
+		finally
+		{
+			i2c.Dispose();
+		}
 	}
 	public void EnablePlotterReporting()
 	{
