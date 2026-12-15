@@ -1,5 +1,6 @@
 ﻿using Pi;
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 
 static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken cancellationToken)
@@ -27,6 +28,12 @@ Console.CancelKeyPress += (sender, e) =>
 	shutdown.Cancel();
 };
 
+TcpListener controlListener = new(IPAddress.Any, 5093);
+TcpListener frameListener = new(IPAddress.Any, 5092);
+controlListener.Start();
+frameListener.Start();
+Console.WriteLine("Listening for PC connections on ports 5093 and 5092...");
+
 while (!shutdown.IsCancellationRequested)
 {
 	TcpClient? controlClient = null;
@@ -41,11 +48,9 @@ while (!shutdown.IsCancellationRequested)
 		{
 			try
 			{
-				controlClient = new TcpClient();
-				await controlClient.ConnectAsync("192.168.1.124", 5093, shutdown.Token);
-
-				frameClient = new TcpClient();
-				await frameClient.ConnectAsync("192.168.1.124", 5092, shutdown.Token);
+				controlClient = await controlListener.AcceptTcpClientAsync(shutdown.Token);
+				frameClient = await frameListener.AcceptTcpClientAsync(shutdown.Token);
+				Console.WriteLine("PC connected");
 				break;
 			}
 			catch (OperationCanceledException) when (shutdown.IsCancellationRequested)

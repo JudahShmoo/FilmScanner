@@ -1,5 +1,4 @@
 ﻿using System.IO;
-using System.Net;
 using System.Net.Sockets;
 
 namespace PC;
@@ -7,126 +6,146 @@ public class TcpConnection : IDisposable
 {
 	public event Action<byte[]>? OnMessageReceived;
 
-	private readonly TcpListener listener;
+	private readonly string host;
+	private readonly int port;
 	private readonly int messageSize;
 	private readonly Lock streamLock = new();
 	private readonly SemaphoreSlim sendLock = new(1, 1);
 	private readonly Queue<byte[]> pendingMessages = new();
+	private readonly CancellationTokenSource shutdown = new();
 	private NetworkStream? activeStream;
-	private bool open = false;
+	private TcpClient? activeClient;
+	private bool open = true;
 
 	public event Action? OnClientConnected;
 	public event Action? OnClientDisconnected;
 	public bool IsConnected { get; private set; } = false;
-	public TcpConnection(int port, int messageSize)
+	public TcpConnection(string host, int port, int messageSize)
 	{
+		ArgumentException.ThrowIfNullOrWhiteSpace(host);
 		if (messageSize <= 0)
 			throw new ArgumentOutOfRangeException(nameof(messageSize), "Message size must be greater than zero");
 
+		this.host = host;
+		this.port = port;
 		this.messageSize = messageSize;
-		listener = new(IPAddress.Any, port);
-		try
-		{
-			listener.Start();
-			open = true;
-			Logger.Success($"Server started on port {port}");
-			Logger.Log($"Waiting for client on port {port}...");
+		_ = Task.Run(() => ConnectLoop(shutdown.Token));
+	}
 
-			Task.Run(async () =>
+	private async Task ConnectLoop(CancellationToken cancellationToken)
+	{
+		while (open && !cancellationToken.IsCancellationRequested)
+		{
+			TcpClient? client = null;
+			NetworkStream? stream = null;
+			bool wasConnected = false;
+			try
 			{
-				while (open)
+				client = new TcpClient();
+				await client.ConnectAsync(host, port, cancellationToken);
+				stream = client.GetStream();
+
+				await sendLock.WaitAsync(cancellationToken);
+				try
 				{
-					NetworkStream? connectedStream = null;
+					lock (streamLock)
+					{
+						activeClient = client;
+						activeStream = stream;
+					}
+
+					while (pendingMessages.TryPeek(out byte[]? pendingMessage))
+					{
+						await WriteExact(stream, pendingMessage);
+						pendingMessages.Dequeue();
+					}
+				}
+				finally
+				{
+					sendLock.Release();
+				}
+
+				wasConnected = true;
+				IsConnected = true;
+				Logger.Success($"Connected to {host}:{port}");
+				OnClientConnected?.Invoke();
+
+				byte[] message = new byte[messageSize];
+				while (open && !cancellationToken.IsCancellationRequested)
+				{
+					int bytesRead = await ReadExact(stream, message, cancellationToken);
+					if (bytesRead != message.Length)
+					{
+						if (bytesRead > 0)
+							Logger.Warning($"Connection ended after only {bytesRead} of {message.Length} message bytes");
+						break;
+					}
+
+					byte[] copy = new byte[message.Length];
+					Buffer.BlockCopy(message, 0, copy, 0, message.Length);
+					OnMessageReceived?.Invoke(copy);
+				}
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+			{
+				break;
+			}
+			catch (SocketException ex)
+			{
+				if (open) Logger.Warning($"Could not connect to {host}:{port}: {ex.Message}");
+			}
+			catch (IOException ex)
+			{
+				if (open) Logger.Warning($"Connection to {host}:{port} ended: {ex.Message}");
+			}
+			catch (ObjectDisposedException) when (cancellationToken.IsCancellationRequested)
+			{
+				break;
+			}
+			catch (Exception ex)
+			{
+				if (open) Logger.Error($"Unexpected client error: {ex.GetType().Name}: {ex.Message}");
+			}
+			finally
+			{
+				if (stream is not null)
+				{
+					await sendLock.WaitAsync();
 					try
 					{
-						using TcpClient client = await listener.AcceptTcpClientAsync();
-						string remoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
-						Logger.Success($"Client connected from {remoteEndPoint}");
-						IsConnected = true;
-						OnClientConnected?.Invoke();
-
-						using NetworkStream stream = client.GetStream();
-						connectedStream = stream;
-						await sendLock.WaitAsync();
-						try
+						lock (streamLock)
 						{
-							lock (streamLock)
-								activeStream = stream;
-
-							while (pendingMessages.TryPeek(out byte[]? pendingMessage))
+							if (ReferenceEquals(activeStream, stream))
 							{
-								await WriteExact(stream, pendingMessage);
-								pendingMessages.Dequeue();
+								activeStream = null;
+								activeClient = null;
 							}
 						}
-						finally
-						{
-							sendLock.Release();
-						}
-
-						byte[] message = new byte[messageSize];
-						while (open)
-						{
-							int bytesRead = await ReadExact(stream, message);
-							if (bytesRead != message.Length)
-							{
-								if (bytesRead > 0)
-									Logger.Warning($"Connection ended after only {bytesRead} of {message.Length} frame bytes");
-								break;
-							}
-                            byte[] copy = new byte[message.Length];
-                            Buffer.BlockCopy(message, 0, copy, 0, message.Length);
-
-                            OnMessageReceived?.Invoke(copy);
-						}
-
-						Logger.Warning($"Client disconnected from {remoteEndPoint}");
-					}
-					catch (ObjectDisposedException)
-					{
-						if (open) Logger.Warning("Listener closed unexpectedly");
-					}
-					catch (SocketException ex)
-					{
-						if (open) Logger.Error($"Connection failed: {ex.Message}");
-					}
-					catch (IOException ex)
-					{
-						if (open) Logger.Error($"Stream failed: {ex.Message}");
-					}
-					catch (Exception ex)
-					{
-						if (open) Logger.Error($"Unexpected server error: {ex.GetType().Name}: {ex.Message}");
 					}
 					finally
 					{
-						if (connectedStream is not null)
-						{
-							await sendLock.WaitAsync();
-							try
-							{
-								lock (streamLock)
-								{
-									if (ReferenceEquals(activeStream, connectedStream))
-										activeStream = null;
-								}
-							}
-							finally
-							{
-								sendLock.Release();
-							}
-						}
-
-						IsConnected = false;
-						OnClientDisconnected?.Invoke();
+						sendLock.Release();
 					}
 				}
-			});
-		}
-		catch (Exception ex)
-		{
-			Logger.Error($"Could not start server on port {port}: {ex.Message}");
-			throw;
+
+				client?.Dispose();
+				IsConnected = false;
+				if (wasConnected)
+					OnClientDisconnected?.Invoke();
+			}
+
+			if (open && !cancellationToken.IsCancellationRequested)
+			{
+				Logger.Log($"Retrying connection to {host}:{port}...");
+				try
+				{
+					await Task.Delay(1000, cancellationToken);
+				}
+				catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+				{
+					break;
+				}
+			}
 		}
 	}
 
@@ -161,12 +180,12 @@ public class TcpConnection : IDisposable
 	}
 	private static async Task WriteExact(Stream stream, byte[] buffer) => await stream.WriteAsync(buffer.AsMemory());
 
-	private static async Task<int> ReadExact(Stream stream, byte[] buffer)
+	private static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken cancellationToken)
 	{
 		int offset = 0;
 		while (offset < buffer.Length)
 		{
-			int read = await stream.ReadAsync(buffer.AsMemory(offset));
+			int read = await stream.ReadAsync(buffer.AsMemory(offset), cancellationToken);
 			if (read == 0) return offset;
 			offset += read;
 		}
@@ -178,10 +197,12 @@ public class TcpConnection : IDisposable
 		if (open)
 		{
 			open = false;
+			shutdown.Cancel();
+			TcpClient? client;
 			lock (streamLock)
-				activeStream = null;
-			listener.Stop();
-			Logger.Warning("Capture server stopped");
+				client = activeClient;
+			client?.Dispose();
+			Logger.Warning("TCP client stopped");
 		}
 		GC.SuppressFinalize(this);
 	}

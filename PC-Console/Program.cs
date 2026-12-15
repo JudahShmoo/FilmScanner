@@ -1,5 +1,4 @@
-﻿using System.Net;
-using System.Net.Sockets;
+﻿using System.Net.Sockets;
 
 static async Task<int> ReadExact(Stream stream, byte[] buffer)
 {
@@ -13,22 +12,30 @@ static async Task<int> ReadExact(Stream stream, byte[] buffer)
 	return offset;
 }
 
-TcpListener listener = new(IPAddress.Any, 5092);
-
-listener.Start();
-
 while (true)
 {
-	Console.WriteLine("Waiting for client...");
-	using TcpClient client = await listener.AcceptTcpClientAsync();
-	Console.WriteLine("Client connected");
+	Console.WriteLine("Connecting to Pi...");
+	try
+	{
+		using TcpClient client = new();
+		await client.ConnectAsync("super8.local", 5092);
+		Console.WriteLine("Connected to Pi");
 
-	using NetworkStream stream = client.GetStream();
+		using NetworkStream stream = client.GetStream();
+		byte[] frame = new byte[18580480];
+		while (await ReadExact(stream, frame) == frame.Length)
+			Console.WriteLine("Received frame");
 
-	byte[] frame = new byte[18580480];
-	while (await ReadExact(stream, frame) == frame.Length)
-		Console.WriteLine("Received frame");
+		Console.WriteLine("Pi disconnected");
+	}
+	catch (SocketException ex)
+	{
+		Console.WriteLine($"Could not connect to Pi: {ex.Message}");
+	}
+	catch (IOException ex)
+	{
+		Console.WriteLine($"Frame stream ended: {ex.Message}");
+	}
 
-	Console.WriteLine("Client disconnected");
-
+	await Task.Delay(1000);
 }
