@@ -77,7 +77,7 @@ internal class Frame
 	private static byte[] LoadHeaderTemplate()
 	{
 		using Stream stream = typeof(Frame).Assembly
-			.GetManifestResourceStream("Frontend.headerTemplate.bin")
+			.GetManifestResourceStream("PC.headerTemplate.bin")
 			?? throw new InvalidOperationException("Embedded headerTemplate.bin resource was not found.");
 		using MemoryStream output = new();
 		stream.CopyTo(output);

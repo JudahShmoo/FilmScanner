@@ -93,11 +93,14 @@ public partial class MainWindow : Window
 			WriteableBitmap bitmap = frame.ToBitmap();
 			byte[] dngBytes = frame.ToDNG();
 			Dispatcher.Invoke(() => Preview.Source = bitmap);
-			using FileStream fileStream = new(
-				System.IO.Path.Combine(configPanel.CurrentSaveDirectory,
-				$"{configPanel.CurrentFilePrefix}{++configPanel.CurrentPhotoIndex:D4}.dng"),
-				FileMode.Create, FileAccess.Write
-			);
+			string filePath = Dispatcher.Invoke(() =>
+			{
+				ushort photoIndex = ++configPanel.CurrentPhotoIndex;
+				return System.IO.Path.Combine(
+					configPanel.CurrentSaveDirectory,
+					$"{configPanel.CurrentFilePrefix}{photoIndex:D4}.dng");
+			});
+			using FileStream fileStream = new(filePath, FileMode.Create, FileAccess.Write);
 			fileStream.Write(dngBytes, 0, dngBytes.Length);
 			Logger.Success($"Capture frame saved ({frameBytes.Length} bytes)");
 		}
