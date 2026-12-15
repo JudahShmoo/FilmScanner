@@ -6,8 +6,8 @@
 	xmlns:local="clr-namespace:PC"
 	xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
 	xmlns:uc="clr-namespace:PC.Controls"
-	d:DesignHeight="448.539"
-	d:DesignWidth="245.624"
+	d:DesignHeight="618.015"
+	d:DesignWidth="250.721"
 	mc:Ignorable="d">
 	<ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
 		<StackPanel Margin="5">
@@ -176,14 +176,13 @@
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>
-			<GroupBox Header="Misc Settings">
+			<GroupBox Header="Misc">
 				<StackPanel>
-					<uc:SettingsRow Label="Plotter Enabled">
-						<CheckBox
-							Name="PlotterEnabled"
-							HorizontalAlignment="Right"
-							Checked="OnPlotterEnabledChanged"
-							Unchecked="OnPlotterEnabledChanged" />
+					<uc:SettingsRow Label="View Plotter">
+						<Button
+							x:Name="PlotterButton"
+							Click="OnPlotterButtonClicked"
+							Content="View Plotter" />
 					</uc:SettingsRow>
 				</StackPanel>
 			</GroupBox>

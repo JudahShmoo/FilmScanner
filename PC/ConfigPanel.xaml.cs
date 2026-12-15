@@ -178,10 +178,6 @@ public partial class ConfigPanel : UserControl
 		Frame.WhiteLevel = WhiteLevel.Value;
 		Logger.Log($"White level set to {Frame.WhiteLevel}");
 	}
-	private void OnPlotterEnabledChanged(object sender, RoutedEventArgs e)
-	{
-		Logger.Log($"Plotter {(PlotterEnabled.IsChecked == true ? "enabled" : "disabled")}");
-	}
 	private void OnCFAChanged(object sender, RoutedEventArgs e)
 	{
 		if (ColourButton0 == null || ColourButton1 == null || ColourButton2 == null || ColourButton3 == null) return;
@@ -246,4 +242,21 @@ public partial class ConfigPanel : UserControl
 		SetSetting(TCPCommands.SET_FILM_TYPE, (ushort)FilmType.SelectedIndex);
         Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
     }
+	Plotter? plotter = null;
+	private void OnPlotterButtonClicked(object sender, RoutedEventArgs e)
+	{
+		void OnPlotterClosed(object? sender, EventArgs e)
+		{
+			plotter = null;
+			PlotterButton.Content = "View Plotter";
+		}
+		if (plotter == null)
+		{
+			plotter = new();
+			plotter.Closed += OnPlotterClosed;
+			plotter.Show();
+			PlotterButton.Content = "Close Plotter";
+		}
+		else plotter.Close();
+	}
 }
