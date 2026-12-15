@@ -8,7 +8,7 @@ using static System.Text.Encoding;
 namespace PC;
 public partial class ConfigPanel : UserControl
 {
-    public ConfigPanel()
+	public ConfigPanel()
 	{
 		InitializeComponent();
 		Loaded += OnLoaded;
@@ -102,14 +102,14 @@ public partial class ConfigPanel : UserControl
 		BlueGain.SetValue(BitConverter.ToSingle(bytes, 14));
 		ExposureTime.SetValue(BitConverter.ToUInt16(bytes, 18));
 
-        FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 20);
+		FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 20);
 		AutoPTLevel.IsChecked = (bytes[22] & 0b01) != 0;
 		AutoMinSteps.IsChecked = (bytes[22] & 0b10) != 0;
-        PTLevel.SetValue(BitConverter.ToUInt16(bytes, 23));
-        MinSteps.SetValue(BitConverter.ToUInt16(bytes, 25));
-        ScanSpeed.SetValue(bytes[27]);
-        StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
-        UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
+		PTLevel.SetValue(BitConverter.ToUInt16(bytes, 23));
+		MinSteps.SetValue(BitConverter.ToUInt16(bytes, 25));
+		ScanSpeed.SetValue(bytes[27]);
+		StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
+		UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
 
 		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 32));
 		ushort parthSize = BitConverter.ToUInt16(bytes, 34);
@@ -134,7 +134,7 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes((ushort)FilmType.SelectedIndex),
 				(byte)(	(AutoPTLevel.IsChecked  == true ? 0b01 : 0) |
 						(AutoMinSteps.IsChecked == true ? 0b10 : 0)),
-                ..BitConverter.GetBytes(PTLevel.Value),
+				..BitConverter.GetBytes(PTLevel.Value),
 				..BitConverter.GetBytes(MinSteps.Value),
 				(byte)ScanSpeed.Value,
 				..BitConverter.GetBytes(StallTime.Value),
@@ -196,52 +196,52 @@ public partial class ConfigPanel : UserControl
 		PTLevelRow.Visibility = AutoPTLevel.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
 		ushort ptValue = (ushort)(AutoPTLevel.IsChecked == true ? 0 : PTLevel.Value);
 		SetSetting(TCPCommands.SET_PT_LEVEL, ptValue);
-        Logger.Log($"PT Level set to {ptValue}");
+		Logger.Log($"PT Level set to {ptValue}");
 	}
 	private void OnPTLevelChanged(object sender, RoutedEventArgs e)
-    {
-        if (PTLevel == null) return;
+	{
+		if (PTLevel == null) return;
 		SetSetting(TCPCommands.SET_PT_LEVEL, PTLevel.Value);
-        Logger.Log($"PT level set to {PTLevel.Value}");
-    }
+		Logger.Log($"PT level set to {PTLevel.Value}");
+	}
 	private void OnAutoMinStepsChanged(object sender, RoutedEventArgs e)
 	{
 		if (MinStepsRow == null || MinSteps == null || AutoMinSteps == null) return;
 		MinStepsRow.Visibility = AutoMinSteps.IsChecked == true ? Visibility.Collapsed : Visibility.Visible;
 		ushort minStepsValue = (ushort)(AutoMinSteps.IsChecked == true ? 0 : MinSteps.Value);
 		SetSetting(TCPCommands.SET_MIN_FRAME_STEPS, minStepsValue);
-        Logger.Log($"Minimum frame steps set to {minStepsValue}");
+		Logger.Log($"Minimum frame steps set to {minStepsValue}");
 	}
 	private void OnMinStepsChanged(object sender, RoutedEventArgs e)
-    {
-        if (MinSteps == null) return;
+	{
+		if (MinSteps == null) return;
 		SetSetting(TCPCommands.SET_MIN_FRAME_STEPS, MinSteps.Value);
-        Logger.Log($"Minimum frame steps set to {MinSteps.Value}");
-    }
+		Logger.Log($"Minimum frame steps set to {MinSteps.Value}");
+	}
 	private void OnScanSpeedChanged(object sender, RoutedEventArgs e)
-    {
-        if (ScanSpeed == null) return;
+	{
+		if (ScanSpeed == null) return;
 		SetSetting(TCPCommands.SET_SCAN_SPEED, (ushort)ScanSpeed.Value);
-        Logger.Log($"Scan speed set to {ScanSpeed.Value}");
-    }
-    private void OnStallTimeChanged(object sender, RoutedEventArgs e)
-    {
-        if (StallTime == null) return;
+		Logger.Log($"Scan speed set to {ScanSpeed.Value}");
+	}
+	private void OnStallTimeChanged(object sender, RoutedEventArgs e)
+	{
+		if (StallTime == null) return;
 		SetSetting(TCPCommands.SET_STALL_TIME, StallTime.Value);
-        Logger.Log($"Stall time set to {StallTime.Value}");
-    }
+		Logger.Log($"Stall time set to {StallTime.Value}");
+	}
 	private void OnUVLevelChanged(object sender, RoutedEventArgs e)
-    {
-        if (UVLevel == null) return;
+	{
+		if (UVLevel == null) return;
 		SetSetting(TCPCommands.SET_UV_LEVEL, UVLevel.Value);
-        Logger.Log($"UV level set to {UVLevel.Value}");
-    }
-    private void OnFilmTypeChanged(object sender, RoutedEventArgs e)
-    {
-        if (FilmType == null) return;
+		Logger.Log($"UV level set to {UVLevel.Value}");
+	}
+	private void OnFilmTypeChanged(object sender, RoutedEventArgs e)
+	{
+		if (FilmType == null) return;
 		SetSetting(TCPCommands.SET_FILM_TYPE, (ushort)FilmType.SelectedIndex);
-        Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
-    }
+		Logger.Log($"Film type set to {FilmType.SelectionBoxItem}");
+	}
 	Plotter? plotter = null;
 	private void OnPlotterButtonClicked(object sender, RoutedEventArgs e)
 	{
@@ -249,6 +249,7 @@ public partial class ConfigPanel : UserControl
 		{
 			plotter = null;
 			PlotterButton.Content = "View Plotter";
+			SetSetting(TCPCommands.SET_PLOTTER_REPORTING, 0);
 		}
 		if (plotter == null)
 		{
@@ -256,6 +257,7 @@ public partial class ConfigPanel : UserControl
 			plotter.Closed += OnPlotterClosed;
 			plotter.Show();
 			PlotterButton.Content = "Close Plotter";
+			SetSetting(TCPCommands.SET_PLOTTER_REPORTING, 1);
 		}
 		else plotter.Close();
 	}

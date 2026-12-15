@@ -3,16 +3,29 @@ using System.Device.I2c;
 using System.Diagnostics;
 namespace Pi;
 
+internal sealed class ArduinoScanException : InvalidOperationException
+{
+	public ArduinoScanException(string message) : base(message) { }
+}
+
+internal sealed class ArduinoScanEndedException : InvalidOperationException
+{
+	public ArduinoScanEndedException(string message) : base(message) { }
+}
+
 internal class ArduinoService: IDisposable
 {
 	private readonly I2cDevice i2c;
 	private int frameIndex = 0;
+	private bool plotterReporting;
 	public ArduinoService(byte ArduinoAddress = 0x10, int I2cBus = 1)
 	{
 		i2c = I2cDevice.Create(new I2cConnectionSettings(I2cBus, ArduinoAddress));
 		SendCommand(RESET_CONTROLLER);
-		SendCommand(REPORT_PLOTTER_INFO);
+		DisablePlotterReporting();
 	}
+
+	public event Action<ArduinoResponses, ushort, ushort>? OnResponse;
 	public FilmTypes FilmType
 	{
 		get;
@@ -48,10 +61,15 @@ internal class ArduinoService: IDisposable
 				if (code == ArduinoResponses.FRAME_AVAILABLE) return;
 
 				if (code == ArduinoResponses.SCAN_ERROR)
-					throw new InvalidOperationException($"Arduino scan error: {parameter1}, {parameter2}");
+					throw new ArduinoScanException($"Arduino scan error: {parameter1}, {parameter2}");
 
 				if (code == ArduinoResponses.SCAN_ENDED)
-					throw new InvalidOperationException("Arduino scan ended before a frame was available.");
+					throw new ArduinoScanEndedException("Arduino scan ended before a frame was available.");
+
+				if (code == ArduinoResponses.FORCE_INIT)
+					ApplySettings();
+
+				OnResponse?.Invoke(code, parameter1, parameter2);
 			}
 
 			await Task.Delay(10, cancellationToken);
@@ -65,10 +83,59 @@ internal class ArduinoService: IDisposable
 		SendCommand(STOP_SCAN);
 	}
 
+	public async Task ReinitializeAsync(CancellationToken cancellationToken = default)
+	{
+		while (true)
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			if (!PollResponse().HasValue)
+				break;
+		}
+
+		SendCommand(RESET_CONTROLLER);
+		Stopwatch elapsed = Stopwatch.StartNew();
+		while (elapsed.Elapsed < TimeSpan.FromSeconds(10))
+		{
+			cancellationToken.ThrowIfCancellationRequested();
+			var response = PollResponse();
+			if (response is { } value && value.Item1 == ArduinoResponses.FORCE_INIT)
+			{
+				ApplySettings();
+				return;
+			}
+
+			await Task.Delay(20, cancellationToken);
+		}
+
+		throw new TimeoutException("Timed out waiting for the Arduino to reinitialize.");
+	}
+
 	public void Dispose()
 	{
 		SendCommand(TERMINATE);
 		i2c?.Dispose();
+	}
+	public void EnablePlotterReporting()
+	{
+		plotterReporting = true;
+		SendCommand(REPORT_PLOTTER_INFO, 1);
+	}
+
+	public void DisablePlotterReporting()
+	{
+		plotterReporting = false;
+		SendCommand(REPORT_PLOTTER_INFO, 0);
+	}
+
+	private void ApplySettings()
+	{
+		SendCommand(FilmType == FilmTypes.Super8 ? SET_SUPER_8 : SET_REGULAR_8);
+		SendCommand(SET_PT_LEVEL, PTLevel);
+		SendCommand(SET_MIN_FRAME_STEPS, MinFrameSteps);
+		SendCommand(SET_SCAN_SPEED, ScanSpeed);
+		SendCommand(SET_STALL_TIME, StallTime);
+		SendCommand(SET_UV_LEVEL, UVLevel);
+		SendCommand(REPORT_PLOTTER_INFO, plotterReporting ? 1 : 0);
 	}
 
 	private void SendCommand(ArduinoCommands command, int parameter = -1)
@@ -80,13 +147,13 @@ internal class ArduinoService: IDisposable
 		i2c.Write(payload);
 	}
 
-	(ArduinoResponses, int, int)? PollResponse()
+	(ArduinoResponses, ushort, ushort)? PollResponse()
 	{
 		byte[] response = new byte[5];
 		i2c.Read(response);
 		byte responseCode = response[0];
-		int parameter1 = response[1] * 256 + response[2];
-		int parameter2 = response[3] * 256 + response[4];
+		ushort parameter1 = (ushort)(response[1] * 256 + response[2]);
+		ushort parameter2 = (ushort)(response[3] * 256 + response[4]);
 		if (Enum.IsDefined(typeof(ArduinoResponses), responseCode))
 			return ((ArduinoResponses)responseCode, parameter1, parameter2);
 		else return null;

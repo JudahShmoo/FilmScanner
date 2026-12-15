@@ -29,12 +29,35 @@ public partial class MainWindow : Window
 		Logger.Log("Main window initialized");
 		PreviewBorder.SizeChanged += PreviewBorder_SizeChanged;
 		captureStream.OnMessageReceived += OnCaptureFrame;
+		controlStream.OnMessageReceived += OnControlStreamMessageReceived;
 		Closed += OnMainWindowClosed;
 		captureStream.OnClientConnected += OnClientConnectionChanged;
 		captureStream.OnClientDisconnected += OnClientConnectionChanged;
 		controlStream.OnClientConnected += OnClientConnectionChanged;
 		controlStream.OnClientDisconnected += OnClientConnectionChanged;
 		OnClientConnectionChanged();
+	}
+	private ushort? latestPlotterSignal;
+
+	private void OnControlStreamMessageReceived(byte[] message)
+	{
+		if (message.Length < 3)
+			return;
+		TCPCommands command = (TCPCommands)message[0];
+		ushort parameter = BitConverter.ToUInt16(message, 1);
+		switch (command)
+		{
+			case TCPCommands.REPORT_PLOTTER_INFO_A:
+				latestPlotterSignal = parameter;
+				break;
+			case TCPCommands.REPORT_PLOTTER_INFO_B:
+				if (latestPlotterSignal is ushort signal)
+					Plotter.PublishSample(signal, parameter);
+				break;
+			default:
+				Logger.Warning($"Unknown control stream command: {command}");
+				break;
+		}
 	}
 
 	private void OnClientConnectionChanged()

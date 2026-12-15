@@ -75,6 +75,20 @@ while (!shutdown.IsCancellationRequested)
 		using NetworkStream captureStream = frameClient.GetStream();
 		TaskCompletionSource connectionLost = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+		arduinoService.OnResponse += (code, parameter1, parameter2) =>
+		{
+			switch (code)
+			{
+				case ArduinoResponses.REPORT_PLOTTER_INFO:
+					controlStream.Write([(byte)TCPCommands.REPORT_PLOTTER_INFO_A, ..BitConverter.GetBytes(parameter1)], 0, 3);
+					controlStream.Write([(byte)TCPCommands.REPORT_PLOTTER_INFO_B, ..BitConverter.GetBytes(parameter2)], 0, 3);
+					break;
+				default:
+					Console.WriteLine($"Arduino response: {code} ({parameter1}, {parameter2})");
+					break;
+			}
+		};
+
 		async Task ScanLoop(CancellationToken cancellationToken)
 		{
 			Console.WriteLine("Scan loop started");
@@ -85,7 +99,49 @@ while (!shutdown.IsCancellationRequested)
 					frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
 					Task arduinoTask = arduinoService.GetNextFrame(cancellationToken);
-					await writeTask; await arduinoTask;
+					await writeTask;
+					try
+					{
+						await arduinoTask;
+					}
+					catch (ArduinoScanEndedException ex)
+					{
+						scanning = false;
+						Console.WriteLine(ex.Message);
+						return;
+					}
+					catch (ArduinoScanException ex)
+					{
+						Console.WriteLine($"{ex.Message} Reinitializing Arduino...");
+						try
+						{
+							await arduinoService.ReinitializeAsync(cancellationToken);
+							cancellationToken.ThrowIfCancellationRequested();
+							arduinoService.Start();
+							Console.WriteLine("Arduino reinitialized; resuming scan.");
+						}
+						catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
+						{
+						}
+						catch (IOException recoveryError)
+						{
+							scanning = false;
+							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
+							return;
+						}
+						catch (TimeoutException recoveryError)
+						{
+							scanning = false;
+							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
+							return;
+						}
+						catch (ObjectDisposedException recoveryError)
+						{
+							scanning = false;
+							Console.WriteLine($"Arduino reinitialization failed: {recoveryError.Message}");
+							return;
+						}
+					}
 				}
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
@@ -161,6 +217,10 @@ while (!shutdown.IsCancellationRequested)
 							break;
 						case TCPCommands.SET_UV_LEVEL:
 							arduinoService.UVLevel = argument;
+							break;
+						case TCPCommands.SET_PLOTTER_REPORTING:
+							if (argument > 0) arduinoService.EnablePlotterReporting();
+							else arduinoService.DisablePlotterReporting();
 							break;
 						default:
 							Console.WriteLine($"Unknown command: {command[0]}");
