@@ -34,6 +34,7 @@ public partial class MainWindow : Window
 		captureStream.OnClientDisconnected += OnClientConnectionChanged;
 		controlStream.OnClientConnected += OnClientConnectionChanged;
 		controlStream.OnClientDisconnected += OnClientConnectionChanged;
+		OnClientConnectionChanged();
 	}
 
 	private void OnClientConnectionChanged()
