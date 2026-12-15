@@ -34,6 +34,8 @@ controlListener.Start();
 frameListener.Start();
 Console.WriteLine("Listening for PC connections on ports 5093 and 5092...");
 
+ushort stabilizationDelay = 100;
+
 while (!shutdown.IsCancellationRequested)
 {
 	TcpClient? controlClient = null;
@@ -94,16 +96,18 @@ while (!shutdown.IsCancellationRequested)
 			Console.WriteLine("Scan loop started");
 			try
 			{
-				while (!cancellationToken.IsCancellationRequested)
+				Task stabilisationTask = Task.CompletedTask;
+                while (!cancellationToken.IsCancellationRequested)
 				{
-					frame = await cameraService.CaptureImage();
+					await stabilisationTask;
+                    frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
 					Task arduinoTask = arduinoService.GetNextFrame(cancellationToken);
-					await writeTask;
 					try
 					{
 						await arduinoTask;
-					}
+                        stabilisationTask = Task.Delay(stabilizationDelay, cancellationToken);
+                    }
 					catch (ArduinoScanEndedException ex)
 					{
 						scanning = false;
@@ -113,8 +117,9 @@ while (!shutdown.IsCancellationRequested)
 					catch (ArduinoScanException ex)
 					{
 						Console.WriteLine($"{ex.Message} Continuing with the next frame.");
-					}
-				}
+                    }
+                    await writeTask;
+                }
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
 			{
@@ -194,7 +199,10 @@ while (!shutdown.IsCancellationRequested)
 							if (argument > 0) arduinoService.EnablePlotterReporting();
 							else arduinoService.DisablePlotterReporting();
 							break;
-						default:
+						case TCPCommands.SET_STABILIZATION_DELAY:
+                            stabilizationDelay = argument;
+							break;
+                        default:
 							Console.WriteLine($"Unknown command: {command[0]}");
 							break;
 					}

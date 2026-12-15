@@ -82,6 +82,7 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes((ushort)0),															// Min frame steps
 				5,																							// Scan speed
 				..BitConverter.GetBytes((ushort)350),														// Stall time
+				..BitConverter.GetBytes((ushort)100),														// Stabilization delay
 				..BitConverter.GetBytes((ushort)145),														// UV level
 				..BitConverter.GetBytes((ushort)0),															// Current frame index
 				..BitConverter.GetBytes((ushort)0),															// Path size
@@ -109,13 +110,14 @@ public partial class ConfigPanel : UserControl
 		MinSteps.SetValue(BitConverter.ToUInt16(bytes, 25));
 		ScanSpeed.SetValue(bytes[27]);
 		StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
-		UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
+		StabilizationDelay.SetValue(BitConverter.ToUInt16(bytes, 30));
+		UVLevel.SetValue(BitConverter.ToUInt16(bytes, 32));
 
-		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 32));
-		ushort parthSize = BitConverter.ToUInt16(bytes, 34);
-		SetSaveDirectory(UTF8.GetString(bytes, 36, parthSize));
-		byte prefixSize = bytes[36 + parthSize];
-		FilePrefix.Text = UTF8.GetString(bytes, 37 + parthSize, prefixSize);
+		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 34));
+		ushort parthSize = BitConverter.ToUInt16(bytes, 36);
+		SetSaveDirectory(UTF8.GetString(bytes, 38, parthSize));
+		byte prefixSize = bytes[38 + parthSize];
+		FilePrefix.Text = UTF8.GetString(bytes, 39 + parthSize, prefixSize);
 	}
 
 	private void SaveCurrentConfigs()
@@ -138,6 +140,7 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes(MinSteps.Value),
 				(byte)ScanSpeed.Value,
 				..BitConverter.GetBytes(StallTime.Value),
+				..BitConverter.GetBytes(StabilizationDelay.Value),
 				..BitConverter.GetBytes(UVLevel.Value),
 				..BitConverter.GetBytes(PhotoIndex.Value),
 				..BitConverter.GetBytes((ushort)CurrentSaveDirectory.Length),
@@ -229,6 +232,12 @@ public partial class ConfigPanel : UserControl
 		if (StallTime == null) return;
 		SetSetting(TCPCommands.SET_STALL_TIME, StallTime.Value);
 		Logger.Log($"Stall time set to {StallTime.Value}");
+	}
+	private void OnStabilizationDelayChanged(object sender, RoutedEventArgs e)
+	{
+		if (StabilizationDelay == null) return;
+		SetSetting(TCPCommands.SET_STABILIZATION_DELAY, StabilizationDelay.Value);
+		Logger.Log($"Stabilization delay set to {StabilizationDelay.Value}");
 	}
 	private void OnUVLevelChanged(object sender, RoutedEventArgs e)
 	{

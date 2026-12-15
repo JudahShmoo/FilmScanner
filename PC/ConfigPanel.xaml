@@ -162,6 +162,12 @@
 							DefaultValue="5"
 							ValueChanged="OnScanSpeedChanged" />
 					</uc:SettingsRow>
+					<uc:SettingsRow Label="Stabilization Delay (ms)">
+						<uc:UIntBox
+							x:Name="StabilizationDelay"
+							DefaultValue="100"
+							ValueChanged="OnStabilizationDelayChanged" />
+					</uc:SettingsRow>
 					<uc:SettingsRow Label="Stall Time (ms)">
 						<uc:UIntBox
 							x:Name="StallTime"
