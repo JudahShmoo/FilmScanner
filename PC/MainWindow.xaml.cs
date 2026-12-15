@@ -64,6 +64,9 @@ public partial class MainWindow : Window
 	{
 		Dispatcher.Invoke(() =>
 		{
+			if (level == Logger.LogLevel.Error && LoggerRow.Height.Value < 10)
+				LoggerRow.Height = new GridLength(100);
+
 			TextBlock textBlock = new()
 			{
 				Text = message,
@@ -220,12 +223,12 @@ public partial class MainWindow : Window
 				return;
 			}
 			controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((ushort)0)]);
-            ScanButton.Background = Brushes.Red;
+			ScanButton.Background = Brushes.Red;
 			ScanButton.Content = "Stop";
 		}
 		else
-        {
-            controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((ushort)0)]);
+		{
+			controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((ushort)0)]);
 			ScanButton.Background = greenBrush;
 			ScanButton.Content = "Scan";
 		}
