@@ -15,6 +15,7 @@ public enum TCPCommands : byte
 	SET_PLOTTER_REPORTING,
 	REPORT_PLOTTER_INFO_A,
 	REPORT_PLOTTER_INFO_B,
-	SET_STABILIZATION_DELAY
+	SET_STABILIZATION_DELAY,
+	REPORT_FPS
 }
 public enum FilmTypes : ushort { Super8, Regular8 }

@@ -1,5 +1,4 @@
 ﻿using Pi;
-using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 
@@ -14,6 +13,8 @@ static async Task<int> ReadExact(Stream stream, byte[] buffer, CancellationToken
 	}
 	return offset;
 }
+
+FpsTracker fpsTracker = new();
 
 using ArduinoService arduinoService = new();
 using CameraService cameraService = new();
@@ -100,7 +101,9 @@ while (!shutdown.IsCancellationRequested)
                 while (!cancellationToken.IsCancellationRequested)
 				{
 					await stabilisationTask;
-                    frame = await cameraService.CaptureImage();
+                    fpsTracker.FrameCaptured();
+					controlStream.Write([(byte)TCPCommands.REPORT_FPS, ..BitConverter.GetBytes((ushort)(fpsTracker.Fps * 100))], 0, 3);
+					frame = await cameraService.CaptureImage();
 					ValueTask writeTask = captureStream.WriteAsync(frame, CancellationToken.None);
 					Task arduinoTask = arduinoService.GetNextFrame(cancellationToken);
 					try
@@ -185,6 +188,7 @@ while (!shutdown.IsCancellationRequested)
 		void StartLivePreview()
 		{
 			Console.WriteLine("Live preview...");
+			fpsTracker.Reset();
 			scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
 			scanTask = LivePreviewLoop(scanCancellation.Token);
 		}
@@ -198,6 +202,7 @@ while (!shutdown.IsCancellationRequested)
 		{
 			if (scanning) return;
 			Console.WriteLine("Scanning...");
+			fpsTracker.Reset();
 			scanning = true;
 			arduinoService.Start();
 			scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);

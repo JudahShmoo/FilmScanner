@@ -54,6 +54,10 @@ public partial class MainWindow : Window
 				if (latestPlotterSignal is ushort signal)
 					Plotter.PublishSample(signal, parameter);
 				break;
+			case TCPCommands.REPORT_FPS:
+				float fps = parameter / 100f;
+				Dispatcher.Invoke(() => FpsText.Text = $"FPS: {fps:F2}");
+				break;
 			default:
 				Logger.Warning($"Unknown control stream command: {command}");
 				break;
