@@ -67,9 +67,8 @@ internal class Frame
 			throw new ArgumentException($"Expected raw content length of 18580480 bytes, but got {rawContent.Length} bytes.");
 		}
 
-		ushort[] pixels = Decode12Bit(RemoveRowPadding(rawContent));
-		content = new byte[pixels.Length * 2];
-		Buffer.BlockCopy(pixels, 0, content, 0, content.Length);
+		ushort[] pixels = DecodeCapture12Bit(RemoveRowPadding(rawContent));
+		content = EncodeDng12Bit(pixels);
 	}
 
 	private static readonly Lazy<byte[]> headerTemplate = new(LoadHeaderTemplate);
@@ -85,7 +84,7 @@ internal class Frame
 		return output.ToArray();
 	}
 
-	private static ushort[] Decode12Bit(byte[] data)
+	private static ushort[] DecodeCapture12Bit(byte[] data)
 	{
 		ushort[] result = new ushort[data.Length / 3 * 2];
 
@@ -103,6 +102,49 @@ internal class Frame
 
 		return result;
 	}
+
+	private static byte[] EncodeDng12Bit(ushort[] pixels)
+	{
+		if (pixels.Length % 2 != 0)
+			throw new ArgumentException("12-bit DNG packing requires an even number of pixels.", nameof(pixels));
+
+		byte[] result = new byte[pixels.Length / 2 * 3];
+		int output = 0;
+
+		for (int i = 0; i < pixels.Length; i += 2)
+		{
+			ushort pixel0 = (ushort)(pixels[i] & 0x0FFF);
+			ushort pixel1 = (ushort)(pixels[i + 1] & 0x0FFF);
+
+			result[output++] = (byte)(pixel0 >> 4);
+			result[output++] = (byte)(((pixel0 & 0x0F) << 4) | (pixel1 >> 8));
+			result[output++] = (byte)pixel1;
+		}
+
+		return result;
+	}
+
+	private static ushort[] DecodeDng12Bit(byte[] data)
+	{
+		if (data.Length % 3 != 0)
+			throw new ArgumentException("Packed 12-bit DNG content length must be divisible by 3.", nameof(data));
+
+		ushort[] result = new ushort[data.Length / 3 * 2];
+		int output = 0;
+
+		for (int i = 0; i < data.Length; i += 3)
+		{
+			byte b0 = data[i];
+			byte b1 = data[i + 1];
+			byte b2 = data[i + 2];
+
+			result[output++] = (ushort)((b0 << 4) | (b1 >> 4));
+			result[output++] = (ushort)(((b1 & 0x0F) << 8) | b2);
+		}
+
+		return result;
+	}
+
 	private static byte[] RemoveRowPadding(byte[] frame, int height = 3040, int stride = 6112, int usefulBytesPerRow = 6084)
 	{
 		byte[] result = new byte[height * usefulBytesPerRow];
@@ -112,7 +154,6 @@ internal class Frame
 	}
 
 	public static ColorFilterArray ColorFilterArray { get; set; } = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue);
-	public static ushort BitsPerSample { get; set; }
 	public static ushort WhiteLevel { get; set; }
 	public static ushort BlackLevel { get; set; }
 	public static float RedGain { get; set; }
@@ -149,7 +190,7 @@ internal class Frame
 		BitConverter.GetBytes(ColorFilterArray.ToUInt32()).CopyTo(output, 0xC6);
 
 		// bits per sample
-		BitConverter.GetBytes(BitsPerSample).CopyTo(output, 0x36);
+		BitConverter.GetBytes((ushort)12).CopyTo(output, 0x36);
 
 		return output;
 	}
@@ -180,10 +221,9 @@ internal class Frame
 		const int previewWidth = rawWidth / 2;
 		const int previewHeight = rawHeight / 2;
 
-		ushort[] pixels = new ushort[content.Length / 2];
-		Buffer.BlockCopy(content, 0, pixels, 0, content.Length);
-
+		ushort[] pixels = DecodeDng12Bit(content);
 		byte[] pixelsRgb = new byte[previewWidth * previewHeight * 4];
+		float scale = (255f / (WhiteLevel - BlackLevel)) * 4f;
 
 		for (int y = 0; y < rawHeight; y += 2)
 		{
@@ -199,8 +239,6 @@ internal class Frame
 					pixels[(y + 1) * rawWidth + x],
 					pixels[y * rawWidth + x]
 				);
-
-				float scale = (255f / ((WhiteLevel >> 4) - BlackLevel)) * 4f;
 
 				int pixelOffset = (previewY * previewWidth + previewX) * 4;
 				pixelsRgb[pixelOffset] = (byte)Math.Clamp((int)((b - BlackLevel) * scale * BlueGain), 0, 255);

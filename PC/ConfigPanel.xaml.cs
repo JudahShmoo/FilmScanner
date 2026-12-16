@@ -70,9 +70,8 @@ public partial class ConfigPanel : UserControl
 			Logger.Warning("No config file found; creating one");
 			bytes = [
 				(byte)ColorEnum.Red, (byte)ColorEnum.Green, (byte)ColorEnum.Green, (byte)ColorEnum.Blue,	// CFA
-				..BitConverter.GetBytes((ushort)16),														// Bits per sample
 				..BitConverter.GetBytes((ushort)0x100),														// Black level
-				..BitConverter.GetBytes((ushort)0xFFFF),													// White level
+				..BitConverter.GetBytes((ushort)0x0FFF),													// White level
 				..BitConverter.GetBytes(2.3f),																// Red gain
 				..BitConverter.GetBytes(1.9f),																// Blue gain
 				..BitConverter.GetBytes((ushort)9000),														// Exposure time
@@ -96,28 +95,28 @@ public partial class ConfigPanel : UserControl
 		ColourButton1.ColourIndex = bytes[1];
 		ColourButton2.ColourIndex = bytes[2];
 		ColourButton3.ColourIndex = bytes[3];
-		Frame.BitsPerSample = BitConverter.ToUInt16(bytes, 4);
-		BlackLevel.SetValue(BitConverter.ToUInt16(bytes, 6));
-		WhiteLevel.SetValue(BitConverter.ToUInt16(bytes, 8));
-		RedGain.SetValue(BitConverter.ToSingle(bytes, 10));
-		BlueGain.SetValue(BitConverter.ToSingle(bytes, 14));
-		ExposureTime.SetValue(BitConverter.ToUInt16(bytes, 18));
+		BlackLevel.SetValue(BitConverter.ToUInt16(bytes, 4));
+		ushort storedWhiteLevel = BitConverter.ToUInt16(bytes, 6);
+		WhiteLevel.SetValue(storedWhiteLevel > 0x0FFF ? (ushort)(storedWhiteLevel >> 4) : storedWhiteLevel);
+		RedGain.SetValue(BitConverter.ToSingle(bytes, 8));
+		BlueGain.SetValue(BitConverter.ToSingle(bytes, 12));
+		ExposureTime.SetValue(BitConverter.ToUInt16(bytes, 16));
 
-		FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 20);
+		FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 18);
 		AutoPTLevel.IsChecked = (bytes[22] & 0b01) != 0;
 		AutoMinSteps.IsChecked = (bytes[22] & 0b10) != 0;
-		PTLevel.SetValue(BitConverter.ToUInt16(bytes, 23));
-		MinSteps.SetValue(BitConverter.ToUInt16(bytes, 25));
-		ScanSpeed.SetValue(bytes[27]);
-		StallTime.SetValue(BitConverter.ToUInt16(bytes, 28));
-		StabilizationDelay.SetValue(BitConverter.ToUInt16(bytes, 30));
-		UVLevel.SetValue(BitConverter.ToUInt16(bytes, 32));
+		PTLevel.SetValue(BitConverter.ToUInt16(bytes, 21));
+		MinSteps.SetValue(BitConverter.ToUInt16(bytes, 23));
+		ScanSpeed.SetValue(bytes[25]);
+		StallTime.SetValue(BitConverter.ToUInt16(bytes, 26));
+		StabilizationDelay.SetValue(BitConverter.ToUInt16(bytes, 28));
+		UVLevel.SetValue(BitConverter.ToUInt16(bytes, 30));
 
-		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 34));
-		ushort parthSize = BitConverter.ToUInt16(bytes, 36);
-		SetSaveDirectory(UTF8.GetString(bytes, 38, parthSize));
-		byte prefixSize = bytes[38 + parthSize];
-		FilePrefix.Text = UTF8.GetString(bytes, 39 + parthSize, prefixSize);
+		PhotoIndex.SetValue(BitConverter.ToUInt16(bytes, 32));
+		ushort parthSize = BitConverter.ToUInt16(bytes, 34);
+		SetSaveDirectory(UTF8.GetString(bytes, 36, parthSize));
+		byte prefixSize = bytes[36 + parthSize];
+		FilePrefix.Text = UTF8.GetString(bytes, 37 + parthSize, prefixSize);
 	}
 
 	private void SaveCurrentConfigs()
@@ -127,7 +126,6 @@ public partial class ConfigPanel : UserControl
 			byte[] bytes =
 			[
 				(byte)Frame.ColorFilterArray.A, (byte)Frame.ColorFilterArray.B, (byte)Frame.ColorFilterArray.C, (byte)Frame.ColorFilterArray.D,
-				..BitConverter.GetBytes(Frame.BitsPerSample),
 				..BitConverter.GetBytes(Frame.BlackLevel),
 				..BitConverter.GetBytes(Frame.WhiteLevel),
 				..BitConverter.GetBytes(Frame.RedGain),
