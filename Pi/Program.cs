@@ -153,7 +153,7 @@ while (!shutdown.IsCancellationRequested)
 				while (!cancellationToken.IsCancellationRequested)
 				{
 					frame = await cameraService.CaptureImage();
-					await captureStream.WriteAsync(frame, cancellationToken);
+					await captureStream.WriteAsync(frame, CancellationToken.None);
 				}
 			}
 			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
