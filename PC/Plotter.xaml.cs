@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
-namespace PC;
+namespace FilmScannerPC;
 
 public partial class Plotter : Window
 {

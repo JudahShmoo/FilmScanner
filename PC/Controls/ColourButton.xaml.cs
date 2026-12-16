@@ -12,7 +12,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
 using System.Windows.Shapes;
 
-namespace PC.Controls;
+namespace FilmScannerPC.Controls;
 public partial class ColourButton : UserControl
 {
 	private static SolidColorBrush ToBrush(ColorEnum color) => color switch

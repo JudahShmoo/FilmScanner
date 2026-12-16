@@ -1,4 +1,4 @@
-﻿namespace PC;
+﻿namespace FilmScannerPC;
 
 public static class Logger
 {

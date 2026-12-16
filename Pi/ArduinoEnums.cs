@@ -1,4 +1,4 @@
-namespace Pi;
+namespace FilmScannerPi;
 
 public enum ArduinoCommands : byte
 {

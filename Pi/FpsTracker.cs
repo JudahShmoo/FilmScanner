@@ -1,5 +1,5 @@
 ﻿using System.Diagnostics;
-namespace Pi;
+namespace FilmScannerPi;
 internal class FpsTracker
 {
 	private readonly Stopwatch stopwatch = new();

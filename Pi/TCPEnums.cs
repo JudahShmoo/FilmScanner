@@ -1,4 +1,4 @@
-﻿namespace Pi;
+﻿namespace FilmScannerPi;
 public enum TCPCommands : byte
 {
 	START_SCAN,

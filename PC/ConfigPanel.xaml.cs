@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using static System.Text.Encoding;
 
-namespace PC;
+namespace FilmScannerPC;
 public partial class ConfigPanel : UserControl
 {
 	public ConfigPanel()

@@ -2,7 +2,7 @@
 using System.Data;
 using System.Windows;
 
-namespace PC;
+namespace FilmScannerPC;
 
 public partial class App : Application
 {

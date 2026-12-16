@@ -1,5 +1,5 @@
 ﻿using System.Runtime.InteropServices;
-namespace Pi;
+namespace FilmScannerPi;
 public class CameraService : IDisposable
 {
 	private readonly CameraSession camera = CameraSession.Create();

@@ -1,7 +1,7 @@
-﻿using static Pi.ArduinoCommands;
+﻿using static FilmScannerPi.ArduinoCommands;
 using System.Device.I2c;
 using System.Diagnostics;
-namespace Pi;
+namespace FilmScannerPi;
 
 internal sealed class ArduinoScanException : InvalidOperationException
 {

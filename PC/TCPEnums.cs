@@ -1,4 +1,4 @@
-﻿namespace PC;
+﻿namespace FilmScannerPC;
 public enum TCPCommands : byte
 {
 	START_SCAN,

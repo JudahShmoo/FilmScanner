@@ -7,7 +7,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 
-namespace PC.Controls;
+namespace FilmScannerPC.Controls;
 
 public class NumberBox<T> : UserControl where T : INumber<T>
 {

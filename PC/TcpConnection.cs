@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using System.Net.Sockets;
 
-namespace PC;
+namespace FilmScannerPC;
 public class TcpConnection : IDisposable
 {
 	public event Action<byte[]>? OnMessageReceived;

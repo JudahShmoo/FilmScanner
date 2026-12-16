@@ -1,7 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
-namespace Pi;
+namespace FilmScannerPi;
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 internal delegate void FrameCallback(nint data, int size, int width, int height);
