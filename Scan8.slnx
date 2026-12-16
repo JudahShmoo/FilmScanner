@@ -4,7 +4,6 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="Arduino/Arduino.vcxproj" Id="a96d00f2-2f33-4e16-92b6-6d660deaf0b5" />
   <Project Path="PC/FilmScannerPC.csproj" />
   <Project Path="Pi/FilmScannerPi.csproj" Id="cac78e80-87e0-441b-a234-93b34837b573" />
 </Solution>
