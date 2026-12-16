@@ -58,6 +58,38 @@
 					<Setter Property="Foreground" Value="White" />
 					<Setter Property="FontSize" Value="17" />
 				</Style>
+				<Style TargetType="Button">
+					<Setter Property="Height" Value="50" />
+					<Setter Property="Template">
+						<Setter.Value>
+							<ControlTemplate TargetType="Button">
+								<Border
+									x:Name="ButtonBorder"
+									Width="110"
+									Height="{TemplateBinding Height}"
+									Margin="0,0,10,0"
+									HorizontalAlignment="Right"
+									Background="{TemplateBinding Background}"
+									BorderThickness="0"
+									CornerRadius="8"
+									Cursor="Hand">
+									<TextBlock
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										FontSize="17"
+										FontWeight="Bold"
+										Foreground="White"
+										Text="{TemplateBinding Content}" />
+								</Border>
+								<ControlTemplate.Triggers>
+									<Trigger Property="IsMouseOver" Value="True">
+										<Setter TargetName="ButtonBorder" Property="Opacity" Value="0.8" />
+									</Trigger>
+								</ControlTemplate.Triggers>
+							</ControlTemplate>
+						</Setter.Value>
+					</Setter>
+				</Style>
 			</Grid.Resources>
 
 			<TextBlock
@@ -84,40 +116,31 @@
 					</TextBlock>
 				</Border>
 			</StackPanel>
-			<Button
-				Name="ScanButton"
+			<StackPanel
 				Grid.Column="3"
-				Background="#4CAF50"
-				Click="OnScanClicked"
-				Content="Scan">
-				<Button.Template>
-					<ControlTemplate TargetType="Button">
-						<Border
-							x:Name="ButtonBorder"
-							Width="100"
-							Height="50"
-							Margin="0,0,10,0"
-							HorizontalAlignment="Right"
-							Background="{TemplateBinding Background}"
-							BorderThickness="0"
-							CornerRadius="8"
-							Cursor="Hand">
-							<TextBlock
-								HorizontalAlignment="Center"
-								VerticalAlignment="Center"
-								FontSize="17"
-								FontWeight="Bold"
-								Foreground="White"
-								Text="{TemplateBinding Content}" />
-						</Border>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsMouseOver" Value="True">
-								<Setter TargetName="ButtonBorder" Property="Opacity" Value="0.8" />
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Button.Template>
-			</Button>
+				HorizontalAlignment="Right"
+				Orientation="Horizontal">
+				<StackPanel VerticalAlignment="Center" Orientation="Vertical">
+					<Button
+						Name="SingleButton"
+						Height="23"
+						Background="#4CAF50"
+						Click="OnSingleCaptureClicked"
+						Content="Single" />
+					<Border Height="4" />
+					<Button
+						Name="LivePreviewButton"
+						Height="23"
+						Background="#4CAF50"
+						Click="OnLivePreviewClicked"
+						Content="Live Preview" />
+				</StackPanel>
+				<Button
+					Name="ScanButton"
+					Background="#4CAF50"
+					Click="OnScanClicked"
+					Content="Scan" />
+			</StackPanel>
 		</Grid>
 		<Grid
 			Name="MainContent"

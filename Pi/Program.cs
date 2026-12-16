@@ -142,6 +142,58 @@ while (!shutdown.IsCancellationRequested)
 			}
 		}
 
+		async Task LivePreviewLoop(CancellationToken cancellationToken)
+		{
+			Console.WriteLine("Live preview loop started");
+			try
+			{
+				while (!cancellationToken.IsCancellationRequested)
+				{
+					frame = await cameraService.CaptureImage();
+					await captureStream.WriteAsync(frame, cancellationToken);
+				}
+			}
+			catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested || shutdown.IsCancellationRequested)
+			{
+			}
+			catch (IOException)
+			{
+				connectionLost.TrySetResult();
+			}
+			catch (SocketException)
+			{
+				connectionLost.TrySetResult();
+			}
+			catch (ObjectDisposedException)
+			{
+				connectionLost.TrySetResult();
+			}
+			finally
+			{
+				Console.WriteLine("Live preview loop ended");
+			}
+		}
+
+
+		async void SingleCapture()
+		{
+			Console.WriteLine("Single capture...");
+			frame = await cameraService.CaptureImage();
+			await captureStream.WriteAsync(frame);
+		}
+
+		void StartLivePreview()
+		{
+			Console.WriteLine("Live preview...");
+			scanCancellation = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+			scanTask = LivePreviewLoop(scanCancellation.Token);
+		}
+		void StopLivePreview()
+		{
+			Console.WriteLine("Stopping live preview...");
+			scanCancellation?.Cancel();
+		}
+
 		void StartScan()
 		{
 			if (scanning) return;
@@ -176,6 +228,15 @@ while (!shutdown.IsCancellationRequested)
 							break;
 						case TCPCommands.STOP_SCAN:
 							StopScan();
+							break;
+						case TCPCommands.START_LIVE_PREVIEW:
+							StartLivePreview();
+							break;
+						case TCPCommands.STOP_LIVE_PREVIEW:
+							StopLivePreview();
+							break;
+						case TCPCommands.SINGLE_CAPTURE:
+							SingleCapture();
 							break;
 						case TCPCommands.SET_FILM_TYPE:
 							arduinoService.FilmType = (FilmTypes)argument;

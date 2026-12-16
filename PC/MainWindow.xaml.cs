@@ -118,8 +118,11 @@ public partial class MainWindow : Window
 		{
 			Frame frame = new(frameBytes);
 			WriteableBitmap bitmap = frame.ToBitmap();
-			byte[] dngBytes = frame.ToDNG();
 			Dispatcher.Invoke(() => Preview.Source = bitmap);
+
+			if (currentState == State.LivePreview || currentState == State.Idle) return;
+
+			byte[] dngBytes = frame.ToDNG();
 			string filePath = Dispatcher.Invoke(() =>
 			{
 				ushort photoIndex = ++configPanel.CurrentPhotoIndex;
@@ -130,6 +133,9 @@ public partial class MainWindow : Window
 			using FileStream fileStream = new(filePath, FileMode.Create, FileAccess.Write);
 			fileStream.Write(dngBytes, 0, dngBytes.Length);
 			Logger.Success($"Capture frame saved ({frameBytes.Length} bytes)");
+
+			if (currentState == State.SingleCapture)
+				currentState = State.Idle;
 		}
 		catch (Exception ex)
 		{
@@ -234,27 +240,85 @@ public partial class MainWindow : Window
 		ClampPreviewPan();
 	}
 
-	private bool isScanning = false;
+	private enum State { Idle, Scanning, LivePreview, SingleCapture }
+	private State currentState = State.Idle;
 	private readonly Brush greenBrush = new SolidColorBrush(Color.FromRgb(76, 175, 80));
-	private async void OnScanClicked(object sender, RoutedEventArgs e)
+	private void OnScanClicked(object sender, RoutedEventArgs e)
 	{
-		if (isScanning = !isScanning)
+		switch (currentState)
 		{
-			if (configPanel.CurrentSaveDirectory.Length == 0)
-			{
-				Logger.Error("Cannot start scan: Save directory not set");
-				isScanning = false;
-				return;
-			}
-			controlStream.SendAsync([(byte)TCPCommands.START_SCAN, ..BitConverter.GetBytes((ushort)0)]);
-			ScanButton.Background = Brushes.Red;
-			ScanButton.Content = "Stop";
-		}
-		else
-		{
-			controlStream.SendAsync([(byte)TCPCommands.STOP_SCAN, ..BitConverter.GetBytes((ushort)0)]);
-			ScanButton.Background = greenBrush;
-			ScanButton.Content = "Scan";
+			case State.Scanning:
+				StopCurrent();
+				break;
+
+			case State.LivePreview:
+				StopCurrent();
+				goto case State.Idle;
+
+			case State.SingleCapture:
+			case State.Idle:
+				if (configPanel.CurrentSaveDirectory.Length == 0)
+				{
+					Logger.Error("Cannot start scan: Save directory not set");
+					return;
+				}
+				currentState = State.Scanning;
+				SendControlCommand(TCPCommands.START_SCAN);
+				ScanButton.Background = Brushes.Red;
+				ScanButton.Content = "Stop";
+				break;
 		}
 	}
+	private void OnSingleCaptureClicked(object sender, RoutedEventArgs e)
+	{
+		StopCurrent();
+		currentState = State.SingleCapture;
+		SendControlCommand(TCPCommands.SINGLE_CAPTURE);
+	}
+
+	private void OnLivePreviewClicked(object sender, RoutedEventArgs e)
+	{
+		switch (currentState)
+		{
+			case State.LivePreview:
+				StopCurrent();
+				break;
+
+			case State.Scanning:
+				StopCurrent();
+				goto case State.Idle;
+
+			case State.SingleCapture:
+			case State.Idle:
+				currentState = State.LivePreview;
+				SendControlCommand(TCPCommands.START_LIVE_PREVIEW);
+				LivePreviewButton.Background = Brushes.Red;
+				LivePreviewButton.Content = "Stop";
+				break;
+		}
+	}
+
+	private void StopCurrent()
+	{
+		switch (currentState)
+		{
+			case State.Scanning:
+				SendControlCommand(TCPCommands.STOP_SCAN);
+				ScanButton.Background = greenBrush;
+				ScanButton.Content = "Scan";
+				break;
+			case State.LivePreview:
+				SendControlCommand(TCPCommands.STOP_LIVE_PREVIEW);
+				LivePreviewButton.Background = greenBrush;
+				LivePreviewButton.Content = "Live Preview";
+				break;
+		}
+		currentState = State.Idle;
+	}
+
+	private void SendControlCommand(TCPCommands command, ushort parameter = 0) =>
+		controlStream.SendAsync([
+			(byte)command,
+			..BitConverter.GetBytes(parameter)
+		]);
 }
