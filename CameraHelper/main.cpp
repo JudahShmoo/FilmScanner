@@ -202,6 +202,8 @@ public:
 		const std::array<int64_t, 2> frameDurationLimits{ exposureTimeUs, exposureTimeUs };
 		request->controls().set(libcamera::controls::FrameDurationLimits, frameDurationLimits);
 
+		std::cerr << "Capturing frame with exposure time: " << exposureTimeUs << " us" << std::endl;
+
 		{
 			std::lock_guard lock(frameMutex_);
 

@@ -218,6 +218,18 @@ while (!shutdown.IsCancellationRequested)
 			arduinoService.Stop();
 		}
 
+		async void SetExposure(ushort exposureTimeUs)
+		{
+            if (exposureTimeUs == 0)
+            {
+                Console.WriteLine("Ignoring zero exposure time");
+                return;
+            }
+            cameraService.SetExposureTime(exposureTimeUs);
+			await Task.Delay(10); // wait for the value to be set
+            await cameraService.CaptureImage();
+        }
+
 		async Task ReadCommands()
 		{
 			try
@@ -269,21 +281,8 @@ while (!shutdown.IsCancellationRequested)
 							stabilizationDelay = argument;
 							break;
 						case TCPCommands.SET_EXPOSURE_TIME:
-							if (argument == 0)
-							{
-								Console.WriteLine("Ignoring zero exposure time");
-								break;
-							}
-
-							try
-							{
-								cameraService.SetExposureTime(argument);
-							}
-							catch (EntryPointNotFoundException ex)
-							{
-								Console.Error.WriteLine($"Cannot set exposure: CameraHelper is out of date; rebuild and redeploy it. {ex.Message}");
-							}
-							break;
+							SetExposure(argument);
+                            break;
 						default:
 							Console.WriteLine($"Unknown command: {command[0]}");
 							break;
