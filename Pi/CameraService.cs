@@ -41,6 +41,8 @@ public class CameraService : IDisposable
 		return frame;
 	}
 
+	public void SetExposureTime(ushort exposureTimeUs) => camera.SetExposureTime(exposureTimeUs);
+
 	public void Dispose()
 	{
 		camera.Dispose();

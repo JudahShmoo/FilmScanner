@@ -154,6 +154,7 @@ internal class Frame
 	}
 
 	public static ColorFilterArray ColorFilterArray { get; set; } = new ColorFilterArray(ColorEnum.Red, ColorEnum.Green, ColorEnum.Green, ColorEnum.Blue);
+	public static ushort ExposureTimeMicroseconds { get; set; } = 9000;
 	public static ushort WhiteLevel { get; set; }
 	public static ushort BlackLevel { get; set; }
 	public static float RedGain { get; set; }
@@ -182,6 +183,10 @@ internal class Frame
 
 		// white level
 		BitConverter.GetBytes(WhiteLevel).CopyTo(output, 0x11A);
+
+		// exposure time, stored in seconds as a rational
+		BitConverter.GetBytes((uint)ExposureTimeMicroseconds).CopyTo(output, 0x1AA);
+		BitConverter.GetBytes(1_000_000u).CopyTo(output, 0x1AE);
 
 		// content length
 		BitConverter.GetBytes(content.Length).CopyTo(output, 0x96);

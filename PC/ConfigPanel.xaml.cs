@@ -101,6 +101,7 @@ public partial class ConfigPanel : UserControl
 		RedGain.SetValue(BitConverter.ToSingle(bytes, 8));
 		BlueGain.SetValue(BitConverter.ToSingle(bytes, 12));
 		ExposureTime.SetValue(BitConverter.ToUInt16(bytes, 16));
+		Frame.ExposureTimeMicroseconds = ExposureTime.Value;
 
 		FilmType.SelectedIndex = BitConverter.ToUInt16(bytes, 18);
 		AutoPTLevel.IsChecked = (bytes[22] & 0b01) != 0;
@@ -130,7 +131,7 @@ public partial class ConfigPanel : UserControl
 				..BitConverter.GetBytes(Frame.WhiteLevel),
 				..BitConverter.GetBytes(Frame.RedGain),
 				..BitConverter.GetBytes(Frame.BlueGain),
-				..BitConverter.GetBytes((ushort)9000),
+				..BitConverter.GetBytes(ExposureTime.Value),
 				..BitConverter.GetBytes((ushort)FilmType.SelectedIndex),
 				(byte)(	(AutoPTLevel.IsChecked  == true ? 0b01 : 0) |
 						(AutoMinSteps.IsChecked == true ? 0b10 : 0)),
@@ -167,6 +168,13 @@ public partial class ConfigPanel : UserControl
 	}
 	private void OnExposureTimeChanged(object sender, RoutedEventArgs e)
 	{
+		if (ExposureTime.Value == 0)
+		{
+			Logger.Warning("Exposure time must be greater than zero");
+			return;
+		}
+		Frame.ExposureTimeMicroseconds = ExposureTime.Value;
+		SetSetting(TCPCommands.SET_EXPOSURE_TIME, ExposureTime.Value);
 		Logger.Log($"Exposure time set to {ExposureTime.Value} us");
 	}
 	private void OnBlackLevelChanged(object sender, RoutedEventArgs e)

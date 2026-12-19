@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -149,9 +150,9 @@ public:
 
 		startupControls.set(libcamera::controls::ExposureTimeMode, libcamera::controls::ExposureTimeModeManual);
 
-		startupControls.set(libcamera::controls::ExposureTime, exposureTimeUs_);
+		startupControls.set(libcamera::controls::ExposureTime, exposureTimeUs_.load());
 
-		const std::array<int64_t, 2> frameDurationLimits{ exposureTimeUs_, exposureTimeUs_ };
+		const std::array<int64_t, 2> frameDurationLimits{ exposureTimeUs_.load(), exposureTimeUs_.load() };
 
 		startupControls.set(libcamera::controls:: FrameDurationLimits, frameDurationLimits);
 
@@ -196,6 +197,11 @@ public:
 			return false;
 		}
 
+		int exposureTimeUs = exposureTimeUs_.load();
+		request->controls().set(libcamera::controls::ExposureTime, exposureTimeUs);
+		const std::array<int64_t, 2> frameDurationLimits{ exposureTimeUs, exposureTimeUs };
+		request->controls().set(libcamera::controls::FrameDurationLimits, frameDurationLimits);
+
 		{
 			std::lock_guard lock(frameMutex_);
 
@@ -229,6 +235,13 @@ public:
 	bool setCallback(FrameCallback callback)
 	{
 		callback_ = callback;
+		return true;
+	}
+
+	bool setExposureTime(uint16_t exposureTimeUs)
+	{
+		if (exposureTimeUs == 0) return false;
+		exposureTimeUs_.store(exposureTimeUs);
 		return true;
 	}
 
@@ -423,7 +436,7 @@ private:
 	bool frameCaptured_ = false;
 	bool captureSucceeded_ = false;
 
-	static constexpr int exposureTimeUs_ = 9000;
+	std::atomic<int> exposureTimeUs_{ 9000 };
 
 	std::vector<MappedBuffer> mappedBuffers_;
 };
@@ -464,6 +477,11 @@ extern "C"
 		CameraSessionHandle* session)
 	{
 		return session && session->session.captureFrame() ? 1 : 0;
+	}
+
+	int camera_session_set_exposure_time(CameraSessionHandle* session, uint16_t exposure_time_us)
+	{
+		return session && session->session.setExposureTime(exposure_time_us) ? 1 : 0;
 	}
 
 	void camera_session_close(CameraSessionHandle* session)

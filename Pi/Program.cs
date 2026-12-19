@@ -266,9 +266,25 @@ while (!shutdown.IsCancellationRequested)
 							else arduinoService.DisablePlotterReporting();
 							break;
 						case TCPCommands.SET_STABILIZATION_DELAY:
-                            stabilizationDelay = argument;
+							stabilizationDelay = argument;
 							break;
-                        default:
+						case TCPCommands.SET_EXPOSURE_TIME:
+							if (argument == 0)
+							{
+								Console.WriteLine("Ignoring zero exposure time");
+								break;
+							}
+
+							try
+							{
+								cameraService.SetExposureTime(argument);
+							}
+							catch (EntryPointNotFoundException ex)
+							{
+								Console.Error.WriteLine($"Cannot set exposure: CameraHelper is out of date; rebuild and redeploy it. {ex.Message}");
+							}
+							break;
+						default:
 							Console.WriteLine($"Unknown command: {command[0]}");
 							break;
 					}

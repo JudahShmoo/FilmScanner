@@ -18,4 +18,5 @@ CAMERA_HELPER_API int camera_session_initialize(CameraSessionHandle* session);
 CAMERA_HELPER_API int camera_session_open(CameraSessionHandle* session);
 CAMERA_HELPER_API int camera_session_set_callback(CameraSessionHandle* session, FrameCallback callback);
 CAMERA_HELPER_API int camera_session_capture_frame(CameraSessionHandle* session);
+CAMERA_HELPER_API int camera_session_set_exposure_time(CameraSessionHandle* session, uint16_t exposure_time_us);
 CAMERA_HELPER_API void camera_session_close(CameraSessionHandle* session);
