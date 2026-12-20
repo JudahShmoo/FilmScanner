@@ -151,14 +151,9 @@ jobs:
 
       - name: Unmount root partition
         if: always()
-        env:
-          LOOP_DEVICE: ${{ steps.mount-root.outputs.loopbackDevice }}
         run: |
           if mountpoint -q /mnt/pi-root; then
             sudo umount /mnt/pi-root
-          fi
-          if [ -n "$LOOP_DEVICE" ]; then
-            sudo losetup -d "$LOOP_DEVICE"
           fi
 
       - name: Compress modified image
