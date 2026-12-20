@@ -93,7 +93,7 @@ jobs:
             rm -rf /var/lib/apt/lists/*
           '
 
-          sudo test -f "$rootfs/usr/include/libcamera/libcamera.h"
+          sudo chroot "$rootfs" dpkg-query -W -f='${Status}\n' libcamera-dev
 
       - name: Install cross-compilation tools
         run: |
