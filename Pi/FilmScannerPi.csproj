@@ -1,10 +1,5 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<PiHost>super8@super8.local</PiHost>
-		<PiDirectory>~/FilmScannerPi</PiDirectory>
-	</PropertyGroup>
-
-	<PropertyGroup>
 		<OutputType>Exe</OutputType>
 		<TargetFramework>net11.0</TargetFramework>
 		<ImplicitUsings>enable</ImplicitUsings>
@@ -15,8 +10,4 @@
 	<ItemGroup>
 		<PackageReference Include="System.Device.Gpio" Version="4.3.0" />
 	</ItemGroup>
-
-	<Target Name="DeployToPi" AfterTargets="Publish">
-		<Exec Command="scp -r $(PublishDir)* $(PiHost):$(PiDirectory)/" />
-	</Target>
 </Project>

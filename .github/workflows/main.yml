@@ -1,1 +1,173 @@
+name: Build and Publish
 
+on:
+  push:
+    branches:
+      - publish
+
+jobs:
+  buildPiImage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Set up ARM64 emulation
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Get base image
+        run: |
+          curl --fail --location --show-error --retry 3 \
+            --output raspios.img.xz \
+            'https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-2026-12-18/2026-12-18-raspios-trixie-arm64-lite.img.xz'
+
+      - name: Extract base image
+        run: xz --decompress raspios.img.xz
+
+      - name: Mount root partition
+        id: mount-root
+        uses: jcapona/mount-image-partition-action@v1.0
+        with:
+          imagePath: raspios.img
+          partitionIndex: 2
+          mountPoint: /mnt/pi-root
+
+      - name: Install libcamera development package in image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          rootfs=/mnt/pi-root
+          resolver_backup="$RUNNER_TEMP/pi-image-resolv.conf"
+          had_resolver=0
+
+          if sudo test -e "$rootfs/etc/resolv.conf" || sudo test -L "$rootfs/etc/resolv.conf"; then
+            sudo cp -a "$rootfs/etc/resolv.conf" "$resolver_backup"
+            had_resolver=1
+          fi
+
+          cleanup() {
+            status=$?
+            trap - EXIT
+
+            for mount_path in "$rootfs/dev/pts" "$rootfs/dev" "$rootfs/proc" "$rootfs/sys"; do
+              if mountpoint -q "$mount_path"; then
+                sudo umount "$mount_path" || true
+              fi
+            done
+
+            sudo rm -f "$rootfs/etc/resolv.conf"
+            if [ "$had_resolver" -eq 1 ]; then
+              sudo cp -a "$resolver_backup" "$rootfs/etc/resolv.conf"
+            fi
+
+            exit "$status"
+          }
+          trap cleanup EXIT
+
+          sudo rm -f "$rootfs/etc/resolv.conf"
+          sudo cp /etc/resolv.conf "$rootfs/etc/resolv.conf"
+
+          sudo mount --bind /dev "$rootfs/dev"
+          sudo mount --bind /dev/pts "$rootfs/dev/pts"
+          sudo mount -t proc proc "$rootfs/proc"
+          sudo mount -t sysfs sysfs "$rootfs/sys"
+
+          architecture=$(sudo chroot "$rootfs" dpkg --print-architecture)
+          if [ "$architecture" != arm64 ]; then
+            echo "Expected an arm64 root filesystem, got: $architecture" >&2
+            exit 1
+          fi
+
+          sudo chroot "$rootfs" /bin/sh -euc '
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev
+            apt-get clean
+            rm -rf /var/lib/apt/lists/*
+          '
+
+          sudo test -f "$rootfs/usr/include/libcamera/libcamera.h"
+
+      - name: Install cross-compilation tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake g++-aarch64-linux-gnu pkg-config binutils-aarch64-linux-gnu
+
+      - name: Build and install CameraHelper
+        env:
+          PKG_CONFIG_SYSROOT_DIR: /mnt/pi-root
+          PKG_CONFIG_LIBDIR: /mnt/pi-root/usr/lib/aarch64-linux-gnu/pkgconfig:/mnt/pi-root/usr/share/pkgconfig:/mnt/pi-root/usr/lib/pkgconfig
+          PKG_CONFIG_PATH: ""
+        run: |
+          set -Eeuo pipefail
+
+          build_dir="$RUNNER_TEMP/camera-helper-build"
+          pkg-config --modversion libcamera
+
+          cmake -S CameraHelper -B "$build_dir" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+            -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+            -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+            -DCMAKE_SYSROOT=/mnt/pi-root \
+            -DCMAKE_FIND_ROOT_PATH=/mnt/pi-root \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER \
+            -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY \
+            -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
+            -DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=ONLY \
+            -DPKG_CONFIG_EXECUTABLE=/usr/bin/pkg-config
+
+          cmake --build "$build_dir" --target CameraHelper --parallel
+          aarch64-linux-gnu-readelf -h "$build_dir/libCameraHelper.so" | grep -q 'Machine:.*AArch64'
+
+          sudo install -D -m 755 "$build_dir/libCameraHelper.so" /mnt/pi-root/usr/local/lib/libCameraHelper.so
+          sudo chroot /mnt/pi-root /sbin/ldconfig
+
+      - name: Build and install FilmScannerPi
+        env:
+          PKG_CONFIG_SYSROOT_DIR: /mnt/pi-root
+          PKG_CONFIG_LIBDIR: /mnt/pi-root/usr/lib/aarch64-linux-gnu/pkgconfig:/mnt/pi-root/usr/share/pkgconfig:/mnt/pi-root/usr/lib/pkgconfig
+          PKG_CONFIG_PATH: ""
+        run: |
+          set -Eeuo pipefail
+
+          build_dir="$RUNNER_TEMP/filmscannerpi-build"
+
+          dotnet publish Pi/FilmScannerPi.csproj \
+            --configuration Release \
+            --runtime linux-arm64 \
+            --self-contained true \
+            --output "$build_dir"
+
+          sudo install -D -m 755 "$build_dir/FilmScannerPi" /mnt/pi-root/usr/local/bin/FilmScannerPi
+
+      - name: Unmount root partition
+        if: always()
+        env:
+          LOOP_DEVICE: ${{ steps.mount-root.outputs.loopbackDevice }}
+        run: |
+          if mountpoint -q /mnt/pi-root; then
+            sudo umount /mnt/pi-root
+          fi
+          if [ -n "$LOOP_DEVICE" ]; then
+            sudo losetup -d "$LOOP_DEVICE"
+          fi
+
+      - name: Compress modified image
+        run: xz --threads=0 --fast --keep raspios.img
+
+      - name: Save modified image
+        uses: actions/upload-artifact@v4
+        with:
+          name: raspios-with-CameraHelper
+          path: raspios.img.xz
+          if-no-files-found: error
+          compression-level: 0
