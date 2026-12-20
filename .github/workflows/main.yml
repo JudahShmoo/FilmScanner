@@ -95,9 +95,18 @@ jobs:
 
           sudo chroot "$rootfs" /bin/sh -euc '
             apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev passwd
             apt-get clean
             rm -rf /var/lib/apt/lists/*
+
+            for group in i2c video render; do
+              getent group "$group" >/dev/null || groupadd --system "$group"
+            done
+
+            if ! getent passwd filmscanner >/dev/null; then
+              useradd --system --user-group --no-create-home --home-dir /var/lib/filmscanner \
+                --shell /usr/sbin/nologin --groups i2c,video,render filmscanner
+            fi
           '
 
           sudo chroot "$rootfs" dpkg-query -W -f='${Status}\n' libcamera-dev
@@ -154,7 +163,18 @@ jobs:
             --self-contained true \
             --output "$build_dir"
 
-          sudo install -D -m 755 "$build_dir/FilmScannerPi" /mnt/pi-root/usr/local/bin/FilmScannerPi
+          test -x "$build_dir/FilmScannerPi"
+          test -f "$build_dir/FilmScannerPi.dll"
+
+          rootfs=/mnt/pi-root
+          sudo install -d -m 755 "$rootfs/opt/FilmScannerPi"
+          sudo cp -a "$build_dir/." "$rootfs/opt/FilmScannerPi/"
+          sudo chmod 755 "$rootfs/opt/FilmScannerPi/FilmScannerPi"
+
+          sudo install -D -m 644 Pi/filmscannerpios.service "$rootfs/etc/systemd/system/filmscannerpios.service"
+          sudo install -d -m 755 "$rootfs/etc/systemd/system/multi-user.target.wants"
+          sudo ln -sfn ../filmscannerpios.service \
+            "$rootfs/etc/systemd/system/multi-user.target.wants/filmscannerpios.service"
 
       - name: Unmount root partition
         if: always()
@@ -177,8 +197,8 @@ jobs:
           image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
 
           jq -n \
-            --arg name "FilmScanner OS (64-bit)" \
-            --arg description "Raspberry Pi OS Lite with FilmScannerPi and CameraHelper installed." \
+            --arg name "FilmScannerPiOs" \
+            --arg description "FilmScannerPiOs is a 64-bit Raspberry Pi OS Lite image with FilmScannerPi and CameraHelper installed and FilmScannerPi enabled at boot." \
             --arg icon "https://downloads.raspberrypi.com/raspios_arm64/Raspberry_Pi_OS_(64-bit).png" \
             --arg website "https://github.com/${GITHUB_REPOSITORY}" \
             --arg url "$image_url" \
@@ -196,7 +216,7 @@ jobs:
                     tags: ["pi5-64bit"],
                     icon: "https://downloads.raspberrypi.com/imager/icons/RPi_5.png",
                     matching_type: "exclusive",
-                    capabilities: []
+                    capabilities: ["i2c"]
                   },
                   {
                     name: "Raspberry Pi 4",
@@ -204,7 +224,7 @@ jobs:
                     tags: ["pi4-64bit"],
                     icon: "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
                     matching_type: "inclusive",
-                    capabilities: []
+                    capabilities: ["i2c"]
                   }
                 ]
               },
@@ -221,6 +241,7 @@ jobs:
                   image_download_size: $image_download_size,
                   image_download_sha256: $image_download_sha256,
                   devices: ["pi4-64bit", "pi5-64bit"],
+                  capabilities: ["i2c"],
                   init_format: "systemd",
                   architecture: "armv8"
                 }
@@ -236,14 +257,18 @@ jobs:
           set -Eeuo pipefail
 
           if gh release view "$RASPIOS_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$RASPIOS_RELEASE_TAG" \
+              --title "FilmScannerPiOs" \
+              --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
+              --repo "$GITHUB_REPOSITORY"
             gh release upload "$RASPIOS_RELEASE_TAG" \
               raspios.img.xz raspi-imager-manifest.json \
               --clobber \
               --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$RASPIOS_RELEASE_TAG" \
-              --title "FilmScanner Raspberry Pi OS (64-bit)" \
-              --notes "Automated Raspberry Pi OS image for Raspberry Pi 4 and 5." \
+              --title "FilmScannerPiOs" \
+              --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
               --latest=false \
               --repo "$GITHUB_REPOSITORY" \
               raspios.img.xz raspi-imager-manifest.json
