@@ -46,6 +46,32 @@ jobs:
           partitionIndex: 2
           mountPoint: /mnt/pi-root
 
+      - name: Mount boot partition
+        id: mount-boot
+        uses: jcapona/mount-image-partition-action@v1.0
+        with:
+          imagePath: raspios.img
+          partitionIndex: 1
+          mountPoint: /mnt/pi-boot
+
+      - name: Enable I2C in image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          boot_config=/mnt/pi-boot/config.txt
+          if ! sudo test -f "$boot_config"; then
+            echo "Raspberry Pi boot config not found at $boot_config" >&2
+            exit 1
+          fi
+
+          printf '\n[all]\ndtparam=i2c_arm=on\n' | sudo tee -a "$boot_config" >/dev/null
+
+          sudo touch /mnt/pi-root/etc/modules
+          if ! sudo grep -qxF i2c-dev /mnt/pi-root/etc/modules; then
+            printf 'i2c-dev\n' | sudo tee -a /mnt/pi-root/etc/modules >/dev/null
+          fi
+
       - name: Install libcamera development package in image
         shell: bash
         run: |
@@ -95,7 +121,7 @@ jobs:
 
           sudo chroot "$rootfs" /bin/sh -euc '
             apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev passwd
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev passwd i2c-tools
             apt-get clean
             rm -rf /var/lib/apt/lists/*
 
@@ -179,9 +205,11 @@ jobs:
       - name: Unmount root partition
         if: always()
         run: |
-          if mountpoint -q /mnt/pi-root; then
-            sudo umount /mnt/pi-root
-          fi
+          for mount_path in /mnt/pi-boot /mnt/pi-root; do
+            if mountpoint -q "$mount_path"; then
+              sudo umount "$mount_path"
+            fi
+          done
 
       - name: Compress modified image
         run: xz --threads=0 --fast --keep raspios.img
@@ -216,7 +244,7 @@ jobs:
                     tags: ["pi5-64bit"],
                     icon: "https://downloads.raspberrypi.com/imager/icons/RPi_5.png",
                     matching_type: "exclusive",
-                    capabilities: ["i2c"]
+                    capabilities: []
                   },
                   {
                     name: "Raspberry Pi 4",
@@ -224,7 +252,7 @@ jobs:
                     tags: ["pi4-64bit"],
                     icon: "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
                     matching_type: "inclusive",
-                    capabilities: ["i2c"]
+                    capabilities: []
                   }
                 ]
               },
@@ -241,7 +269,6 @@ jobs:
                   image_download_size: $image_download_size,
                   image_download_sha256: $image_download_sha256,
                   devices: ["pi4-64bit", "pi5-64bit"],
-                  capabilities: ["i2c"],
                   init_format: "systemd",
                   architecture: "armv8"
                 }

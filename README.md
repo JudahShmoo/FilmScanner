@@ -11,5 +11,5 @@ To use it in Raspberry Pi Imager, open **App Options > Content Repository**, cho
 
 `https://github.com/JudahShmoo/FilmScanner/releases/download/raspios-latest/raspi-imager-manifest.json`
 
-Enable I²C in Imager's OS customization settings for FilmScannerPi to communicate with the Arduino.
+I2C is enabled in the image for FilmScannerPi to communicate with the Arduino.
 
