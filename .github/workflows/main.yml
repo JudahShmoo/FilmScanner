@@ -8,6 +8,13 @@ on:
 jobs:
   buildPiImage:
     runs-on: ubuntu-latest
+    concurrency:
+      group: raspios-image-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      RASPIOS_RELEASE_TAG: raspios-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -159,10 +166,65 @@ jobs:
       - name: Compress modified image
         run: xz --threads=0 --fast --keep raspios.img
 
-      - name: Save modified image
-        uses: actions/upload-artifact@v4
-        with:
-          name: raspios-with-CameraHelper
-          path: raspios.img.xz
-          if-no-files-found: error
-          compression-level: 0
+      - name: Generate Raspberry Pi Imager manifest
+        run: |
+          set -Eeuo pipefail
+
+          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RASPIOS_RELEASE_TAG}/raspios.img.xz"
+          extract_size=$(stat -c '%s' raspios.img)
+          extract_sha256=$(sha256sum raspios.img | awk '{print $1}')
+          image_download_size=$(stat -c '%s' raspios.img.xz)
+          image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
+
+          jq -n \
+            --arg name "FilmScanner OS (64-bit)" \
+            --arg description "Raspberry Pi OS Lite with FilmScannerPi and CameraHelper installed." \
+            --arg icon "https://downloads.raspberrypi.com/raspios_arm64/Raspberry_Pi_OS_(64-bit).png" \
+            --arg website "https://github.com/${GITHUB_REPOSITORY}" \
+            --arg url "$image_url" \
+            --arg release_date "$(date -u +%F)" \
+            --arg extract_sha256 "$extract_sha256" \
+            --arg image_download_sha256 "$image_download_sha256" \
+            --argjson extract_size "$extract_size" \
+            --argjson image_download_size "$image_download_size" \
+            '{
+              os_list: [
+                {
+                  name: $name,
+                  description: $description,
+                  icon: $icon,
+                  website: $website,
+                  url: $url,
+                  release_date: $release_date,
+                  extract_size: $extract_size,
+                  extract_sha256: $extract_sha256,
+                  image_download_size: $image_download_size,
+                  image_download_sha256: $image_download_sha256,
+                  devices: ["pi4", "pi5"],
+                  init_format: "systemd",
+                  architecture: "armv8"
+                }
+              ]
+            }' > raspi-imager-manifest.json
+
+          jq -e '.os_list | length == 1' raspi-imager-manifest.json >/dev/null
+
+      - name: Publish image and manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+
+          if gh release view "$RASPIOS_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RASPIOS_RELEASE_TAG" \
+              raspios.img.xz raspi-imager-manifest.json \
+              --clobber \
+              --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$RASPIOS_RELEASE_TAG" \
+              --title "FilmScanner Raspberry Pi OS (64-bit)" \
+              --notes "Automated Raspberry Pi OS image for Raspberry Pi 4 and 5." \
+              --latest=false \
+              --repo "$GITHUB_REPOSITORY" \
+              raspios.img.xz raspi-imager-manifest.json
+          fi

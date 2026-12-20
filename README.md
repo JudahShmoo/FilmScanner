@@ -3,5 +3,11 @@ This project is inspired by [ALT-Scann8](https://github.com/jareff-g/ALT-Scann8)
 
 T-Scan8 is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). ALT-Scann8 is licensed under [MIT](https://github.com/jareff-g/ALT-Scann8/blob/master/LICENSE.md). This project is licensed under [MIT](LICENSE).
 
+## Raspberry Pi OS image
 
+The `publish` branch workflow builds a 64-bit Raspberry Pi OS image with FilmScannerPi and CameraHelper installed. It publishes the image and a Raspberry Pi Imager manifest to the public [`raspios-latest` release](https://github.com/JudahShmoo/FilmScanner/releases/tag/raspios-latest). The image is listed for Raspberry Pi 4 and Raspberry Pi 5.
+
+To use it in Raspberry Pi Imager, open **App Options > Content Repository**, choose the custom repository option, and enter this manifest URL:
+
+`https://github.com/JudahShmoo/FilmScanner/releases/download/raspios-latest/raspi-imager-manifest.json`
 
