@@ -40,6 +40,7 @@ internal sealed partial class CameraSession : SafeHandle
 	}
 
 	public void CaptureFrame() => EnsureSuccess(NativeMethods.CaptureFrame(this), "capture a frame");
+	public void SetExposureTime(ushort exposureTimeUs) => EnsureSuccess(NativeMethods.SetExposureTime(this, exposureTimeUs), "set the exposure time");
 
 	private static void EnsureSuccess(int result, string operation)
 	{
@@ -71,6 +72,10 @@ internal sealed partial class CameraSession : SafeHandle
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_capture_frame")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
 		internal static partial int CaptureFrame(CameraSession session);
+
+		[LibraryImport("CameraHelper", EntryPoint = "camera_session_set_exposure_time")]
+		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]
+		internal static partial int SetExposureTime(CameraSession session, ushort exposureTimeUs);
 
 		[LibraryImport("CameraHelper", EntryPoint = "camera_session_close")]
 		[UnmanagedCallConv(CallConvs = [typeof(CallConvCdecl)])]

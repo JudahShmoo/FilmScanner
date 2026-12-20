@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<PiHost>super8@super8.local</PiHost>
-		<PiDirectory>~/Pi</PiDirectory>
+		<PiDirectory>~/FilmScannerPi</PiDirectory>
 	</PropertyGroup>
 
 	<PropertyGroup>

@@ -3,6 +3,8 @@ namespace FilmScannerPi;
 public class CameraService : IDisposable
 {
 	private readonly CameraSession camera = CameraSession.Create();
+	private readonly Lock captureQueueLock = new();
+	private Task captureQueueTail = Task.CompletedTask;
 	private TaskCompletionSource<byte[]>? captureTaskCompletionSource;
 
 	public CameraService()
@@ -24,22 +26,45 @@ public class CameraService : IDisposable
 
 	private int captureId;
 	private int callbackId;
-	public async Task<byte[]> CaptureImage()
+	public Task<byte[]> CaptureImage()
+	{
+		lock (captureQueueLock)
+		{
+			Task previousCapture = captureQueueTail;
+			TaskCompletionSource nextCapture = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			captureQueueTail = nextCapture.Task;
+			return CaptureImageAfterAsync(previousCapture, nextCapture);
+		}
+	}
+
+	private async Task<byte[]> CaptureImageAfterAsync(Task previousCapture, TaskCompletionSource nextCapture)
+	{
+		await previousCapture.ConfigureAwait(false);
+		try
+		{
+			return await CaptureImageCore().ConfigureAwait(false);
+		}
+		finally
+		{
+			nextCapture.SetResult();
+		}
+	}
+
+	private async Task<byte[]> CaptureImageCore()
 	{
 		int id = Interlocked.Increment(ref captureId);
 		Console.WriteLine($"Capture start {id}");
-
-		if (captureTaskCompletionSource != null && !captureTaskCompletionSource.Task.IsCompleted)
-			throw new InvalidOperationException("A capture is already in progress.");
 
 		TaskCompletionSource<byte[]> tcs = new(TaskCreationOptions.RunContinuationsAsynchronously);
 		captureTaskCompletionSource = tcs;
 
 		camera.CaptureFrame();
-		byte[] frame = await tcs.Task;
+		byte[] frame = await tcs.Task.ConfigureAwait(false);
 		Console.WriteLine($"Capture complete {id}");
 		return frame;
 	}
+
+	public void SetExposureTime(ushort exposureTimeUs) => camera.SetExposureTime(exposureTimeUs);
 
 	public void Dispose()
 	{
