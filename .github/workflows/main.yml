@@ -188,6 +188,26 @@ jobs:
             --argjson extract_size "$extract_size" \
             --argjson image_download_size "$image_download_size" \
             '{
+              imager: {
+                devices: [
+                  {
+                    name: "Raspberry Pi 5",
+                    description: "Raspberry Pi 5, 500 / 500+, and Compute Module 5",
+                    tags: ["pi5-64bit"],
+                    icon: "https://downloads.raspberrypi.com/imager/icons/RPi_5.png",
+                    matching_type: "exclusive",
+                    capabilities: []
+                  },
+                  {
+                    name: "Raspberry Pi 4",
+                    description: "Raspberry Pi 4 Model B, 400, and Compute Module 4 / 4S",
+                    tags: ["pi4-64bit"],
+                    icon: "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
+                    matching_type: "inclusive",
+                    capabilities: []
+                  }
+                ]
+              },
               os_list: [
                 {
                   name: $name,
@@ -200,7 +220,7 @@ jobs:
                   extract_sha256: $extract_sha256,
                   image_download_size: $image_download_size,
                   image_download_sha256: $image_download_sha256,
-                  devices: ["pi4", "pi5"],
+                  devices: ["pi4-64bit", "pi5-64bit"],
                   init_format: "systemd",
                   architecture: "armv8"
                 }
