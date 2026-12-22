@@ -230,6 +230,7 @@ jobs:
           image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
           image_asset_name="FilmScannerPiOs-${image_download_sha256}.img.xz"
           image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RASPIOS_RELEASE_TAG}/${image_asset_name}"
+          mv raspios.img.xz "$image_asset_name"
           echo "IMAGE_ASSET_NAME=$image_asset_name" >> "$GITHUB_ENV"
 
           jq -n \
