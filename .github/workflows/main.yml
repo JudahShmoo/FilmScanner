@@ -313,3 +313,56 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               "$IMAGE_ASSET_NAME" raspi-imager-manifest.json
           fi
+
+  buildDesktopApp:
+    needs: buildPiImage
+    runs-on: ubuntu-latest
+    concurrency:
+      group: desktop-app-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    env:
+      RASPIOS_RELEASE_TAG: raspios-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Dotnet
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+
+      - name: Build and publish DesktopApp
+        run: |
+          set -Eeuo pipefail
+
+          build_dir="$RUNNER_TEMP/desktopapp-build"
+
+          dotnet publish PC/FilmScannerPC.csproj \
+            --configuration Release \
+            --runtime win-x64 \
+            --self-contained true \
+            -p:EnableWindowsTargeting=true \
+            --output "$build_dir"
+
+          test -f "$build_dir/FilmScannerPC.exe"
+          test -f "$build_dir/FilmScannerPC.dll"
+
+      - name: Package desktop app
+        run: |
+          set -Eeuo pipefail
+
+          build_dir="$RUNNER_TEMP/desktopapp-build"
+          archive_path="$RUNNER_TEMP/FilmScannerDesktop-win-x64.zip"
+          (cd "$build_dir" && zip -qr "$archive_path" .)
+          test -s "$archive_path"
+
+      - name: Upload desktop app to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$RASPIOS_RELEASE_TAG" \
+            "$RUNNER_TEMP/FilmScannerDesktop-win-x64.zip" \
+            --clobber \
+            --repo "$GITHUB_REPOSITORY"
