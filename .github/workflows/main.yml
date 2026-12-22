@@ -5,6 +5,9 @@ on:
     branches:
       - publish
 
+env:
+  RELEASE_TAG: build-${{ github.run_number }}-${{ github.run_attempt }}
+
 jobs:
   buildPiImage:
     runs-on: ubuntu-latest
@@ -13,8 +16,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-    env:
-      RASPIOS_RELEASE_TAG: raspios-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -228,8 +229,8 @@ jobs:
           extract_sha256=$(sha256sum raspios.img | awk '{print $1}')
           image_download_size=$(stat -c '%s' raspios.img.xz)
           image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
-          image_asset_name="FilmScannerPiOs-${image_download_sha256}.img.xz"
-          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RASPIOS_RELEASE_TAG}/${image_asset_name}"
+          image_asset_name="FilmScannerPiOs.img.xz"
+          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${image_asset_name}"
           mv raspios.img.xz "$image_asset_name"
           echo "IMAGE_ASSET_NAME=$image_asset_name" >> "$GITHUB_ENV"
 
@@ -286,33 +287,19 @@ jobs:
 
           jq -e '.os_list | length == 1' raspi-imager-manifest.json >/dev/null
 
-      - name: Publish image and manifest
+      - name: Create draft release with image and manifest
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -Eeuo pipefail
 
-          if gh release view "$RASPIOS_RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$RASPIOS_RELEASE_TAG" \
-              --title "FilmScannerPiOs" \
-              --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
-              --repo "$GITHUB_REPOSITORY"
-            gh release upload "$RASPIOS_RELEASE_TAG" \
-              "$IMAGE_ASSET_NAME" \
-              --clobber \
-              --repo "$GITHUB_REPOSITORY"
-            gh release upload "$RASPIOS_RELEASE_TAG" \
-              raspi-imager-manifest.json \
-              --clobber \
-              --repo "$GITHUB_REPOSITORY"
-          else
-            gh release create "$RASPIOS_RELEASE_TAG" \
-              --title "FilmScannerPiOs" \
-              --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
-              --latest=false \
-              --repo "$GITHUB_REPOSITORY" \
-              "$IMAGE_ASSET_NAME" raspi-imager-manifest.json
-          fi
+          gh release create "$RELEASE_TAG" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "FilmScanner Build #${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            --notes "Automated FilmScanner build for commit ${GITHUB_SHA}. Includes the Raspberry Pi OS image and Imager manifest, plus the Windows x64 desktop app." \
+            --repo "$GITHUB_REPOSITORY" \
+            "$IMAGE_ASSET_NAME" raspi-imager-manifest.json
 
   buildDesktopApp:
     needs: buildPiImage
@@ -322,8 +309,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-    env:
-      RASPIOS_RELEASE_TAG: raspios-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -362,7 +347,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "$RASPIOS_RELEASE_TAG" \
+          gh release upload "$RELEASE_TAG" \
             "$RUNNER_TEMP/FilmScannerDesktop-win-x64.zip" \
-            --clobber \
+            --repo "$GITHUB_REPOSITORY"
+
+          gh release edit "$RELEASE_TAG" \
+            --draft=false \
+            --latest \
             --repo "$GITHUB_REPOSITORY"
