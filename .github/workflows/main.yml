@@ -5,9 +5,34 @@ on:
     branches:
       - publish
 
+env:
+  RELEASE_TAG: build-${{ github.run_number }}-${{ github.run_attempt }}
+
 jobs:
-  buildPiImage:
+  createRelease:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --draft \
+            --target "$GITHUB_SHA" \
+            --title "FilmScanner Build #${GITHUB_RUN_NUMBER}.${GITHUB_RUN_ATTEMPT}" \
+            --notes "Automated FilmScanner build for commit ${GITHUB_SHA}. Includes the Raspberry Pi OS image and Imager manifest, plus the Windows x64 desktop installer. The installer is unsigned and may trigger a Windows SmartScreen warning." \
+            --repo "$GITHUB_REPOSITORY"
+
+  buildPiImage:
+    needs: createRelease
+    runs-on: ubuntu-latest
+    concurrency:
+      group: raspios-image-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -31,13 +56,40 @@ jobs:
       - name: Extract base image
         run: xz --decompress raspios.img.xz
 
-      - name: Mount root partition
-        id: mount-root
-        uses: jcapona/mount-image-partition-action@v1.0
-        with:
-          imagePath: raspios.img
-          partitionIndex: 2
-          mountPoint: /mnt/pi-root
+      - name: Mount image partitions
+        id: mount-image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          loop_device=$(sudo losetup --find --show --partscan raspios.img)
+          echo "loop_device=$loop_device" >> "$GITHUB_OUTPUT"
+          sudo udevadm settle
+
+          test -b "${loop_device}p1"
+          test -b "${loop_device}p2"
+
+          sudo mkdir -p /mnt/pi-boot /mnt/pi-root
+          sudo mount "${loop_device}p1" /mnt/pi-boot
+          sudo mount "${loop_device}p2" /mnt/pi-root
+
+      - name: Enable I2C in image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          boot_config=/mnt/pi-boot/config.txt
+          if ! sudo test -f "$boot_config"; then
+            echo "Raspberry Pi boot config not found at $boot_config" >&2
+            exit 1
+          fi
+
+          printf '\n[all]\ndtparam=i2c_arm=on\n' | sudo tee -a "$boot_config" >/dev/null
+
+          sudo touch /mnt/pi-root/etc/modules
+          if ! sudo grep -qxF i2c-dev /mnt/pi-root/etc/modules; then
+            printf 'i2c-dev\n' | sudo tee -a /mnt/pi-root/etc/modules >/dev/null
+          fi
 
       - name: Install libcamera development package in image
         shell: bash
@@ -88,12 +140,21 @@ jobs:
 
           sudo chroot "$rootfs" /bin/sh -euc '
             apt-get update
-            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends libcamera-dev libc6-dev passwd i2c-tools
             apt-get clean
             rm -rf /var/lib/apt/lists/*
+
+            for group in i2c video render; do
+              getent group "$group" >/dev/null || groupadd --system "$group"
+            done
+
+            if ! getent passwd filmscanner >/dev/null; then
+              useradd --system --user-group --no-create-home --home-dir /var/lib/filmscanner \
+                --shell /usr/sbin/nologin --groups i2c,video,render filmscanner
+            fi
           '
 
-          sudo test -f "$rootfs/usr/include/libcamera/libcamera.h"
+          sudo chroot "$rootfs" dpkg-query -W -f='${Status}\n' libcamera-dev
 
       - name: Install cross-compilation tools
         run: |
@@ -147,27 +208,179 @@ jobs:
             --self-contained true \
             --output "$build_dir"
 
-          sudo install -D -m 755 "$build_dir/FilmScannerPi" /mnt/pi-root/usr/local/bin/FilmScannerPi
+          test -x "$build_dir/FilmScannerPi"
+          test -f "$build_dir/FilmScannerPi.dll"
+
+          rootfs=/mnt/pi-root
+          sudo install -d -m 755 "$rootfs/opt/FilmScannerPi"
+          sudo cp -a "$build_dir/." "$rootfs/opt/FilmScannerPi/"
+          sudo chmod 755 "$rootfs/opt/FilmScannerPi/FilmScannerPi"
+
+          sudo install -D -m 644 Pi/filmscannerpios.service "$rootfs/etc/systemd/system/filmscannerpios.service"
+          sudo install -d -m 755 "$rootfs/etc/systemd/system/multi-user.target.wants"
+          sudo ln -sfn ../filmscannerpios.service \
+            "$rootfs/etc/systemd/system/multi-user.target.wants/filmscannerpios.service"
 
       - name: Unmount root partition
         if: always()
         env:
-          LOOP_DEVICE: ${{ steps.mount-root.outputs.loopbackDevice }}
+          LOOP_DEVICE: ${{ steps.mount-image.outputs.loop_device }}
         run: |
-          if mountpoint -q /mnt/pi-root; then
-            sudo umount /mnt/pi-root
-          fi
-          if [ -n "$LOOP_DEVICE" ]; then
+          for mount_path in /mnt/pi-boot /mnt/pi-root; do
+            if mountpoint -q "$mount_path"; then
+              sudo umount "$mount_path"
+            fi
+          done
+          if [ -n "${LOOP_DEVICE:-}" ]; then
             sudo losetup -d "$LOOP_DEVICE"
           fi
 
       - name: Compress modified image
         run: xz --threads=0 --fast --keep raspios.img
 
-      - name: Save modified image
-        uses: actions/upload-artifact@v4
+      - name: Generate Raspberry Pi Imager manifest
+        run: |
+          set -Eeuo pipefail
+
+          extract_size=$(stat -c '%s' raspios.img)
+          extract_sha256=$(sha256sum raspios.img | awk '{print $1}')
+          image_download_size=$(stat -c '%s' raspios.img.xz)
+          image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
+          image_asset_name="FilmScannerPiOs.img.xz"
+          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/${image_asset_name}"
+          mv raspios.img.xz "$image_asset_name"
+          echo "IMAGE_ASSET_NAME=$image_asset_name" >> "$GITHUB_ENV"
+
+          jq -n \
+            --arg name "FilmScannerPiOs" \
+            --arg description "FilmScannerPiOs is a 64-bit Raspberry Pi OS Lite image with FilmScannerPi and CameraHelper installed and FilmScannerPi enabled at boot." \
+            --arg icon "https://downloads.raspberrypi.com/raspios_arm64/Raspberry_Pi_OS_(64-bit).png" \
+            --arg website "https://github.com/${GITHUB_REPOSITORY}" \
+            --arg url "$image_url" \
+            --arg release_date "$(date -u +%F)" \
+            --arg extract_sha256 "$extract_sha256" \
+            --arg image_download_sha256 "$image_download_sha256" \
+            --argjson extract_size "$extract_size" \
+            --argjson image_download_size "$image_download_size" \
+            '{
+              imager: {
+                devices: [
+                  {
+                    name: "Raspberry Pi 5",
+                    description: "Raspberry Pi 5, 500 / 500+, and Compute Module 5",
+                    tags: ["pi5-64bit"],
+                    icon: "https://downloads.raspberrypi.com/imager/icons/RPi_5.png",
+                    matching_type: "exclusive",
+                    capabilities: []
+                  },
+                  {
+                    name: "Raspberry Pi 4",
+                    description: "Raspberry Pi 4 Model B, 400, and Compute Module 4 / 4S",
+                    tags: ["pi4-64bit"],
+                    icon: "https://downloads.raspberrypi.com/imager/icons/RPi_4.png",
+                    matching_type: "inclusive",
+                    capabilities: []
+                  }
+                ]
+              },
+              os_list: [
+                {
+                  name: $name,
+                  description: $description,
+                  icon: $icon,
+                  website: $website,
+                  url: $url,
+                  release_date: $release_date,
+                  extract_size: $extract_size,
+                  extract_sha256: $extract_sha256,
+                  image_download_size: $image_download_size,
+                  image_download_sha256: $image_download_sha256,
+                  devices: ["pi4-64bit", "pi5-64bit"],
+                  init_format: "systemd",
+                  architecture: "armv8"
+                }
+              ]
+            }' > raspi-imager-manifest.json
+
+          jq -e '.os_list | length == 1' raspi-imager-manifest.json >/dev/null
+
+      - name: Upload Pi image and manifest to draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -Eeuo pipefail
+
+          gh release upload "$RELEASE_TAG" \
+            "$IMAGE_ASSET_NAME" \
+            raspi-imager-manifest.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
+
+  buildDesktopApp:
+    needs: createRelease
+    runs-on: windows-latest
+    concurrency:
+      group: desktop-app-publish
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Dotnet
+        uses: actions/setup-dotnet@v6
         with:
-          name: raspios-with-CameraHelper
-          path: raspios.img.xz
-          if-no-files-found: error
-          compression-level: 0
+          dotnet-version: 11.0.x
+
+      - name: Build and publish DesktopApp
+        run: |
+          $buildDir = Join-Path $env:RUNNER_TEMP 'desktopapp-build'
+          dotnet publish PC\FilmScannerPC.csproj --configuration Release --runtime win-x64 --self-contained true --output $buildDir
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path (Join-Path $buildDir 'FilmScannerPC.exe'))) { throw 'FilmScannerPC.exe was not published.' }
+          if (-not (Test-Path (Join-Path $buildDir 'FilmScannerPC.dll'))) { throw 'FilmScannerPC.dll was not published.' }
+
+      - name: Install Inno Setup
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build per-user installer
+        run: |
+          $buildDir = Join-Path $env:RUNNER_TEMP 'desktopapp-build'
+          $installerDir = Join-Path $env:RUNNER_TEMP 'desktopapp-installer'
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler not found at $compiler" }
+          New-Item -ItemType Directory -Force -Path $installerDir | Out-Null
+
+          & $compiler "/DPublishDir=$buildDir" "/DAppVersion=1.0.$env:GITHUB_RUN_NUMBER" "/O$installerDir" PC\FilmScannerPC.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $installerPath = Join-Path $installerDir 'FilmScannerDesktop-Setup-win-x64.exe'
+          if (-not (Test-Path $installerPath)) { throw 'The FilmScanner installer was not created.' }
+          "INSTALLER_PATH=$installerPath" >> $env:GITHUB_ENV
+
+      - name: Upload desktop app to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release upload "$env:RELEASE_TAG" "$env:INSTALLER_PATH" --repo "$env:GITHUB_REPOSITORY"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  publishRelease:
+    needs:
+      - buildPiImage
+      - buildDesktopApp
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "$RELEASE_TAG" \
+            --draft=false \
+            --latest \
+            --repo "$GITHUB_REPOSITORY"
