@@ -218,11 +218,13 @@ jobs:
         run: |
           set -Eeuo pipefail
 
-          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RASPIOS_RELEASE_TAG}/raspios.img.xz"
           extract_size=$(stat -c '%s' raspios.img)
           extract_sha256=$(sha256sum raspios.img | awk '{print $1}')
           image_download_size=$(stat -c '%s' raspios.img.xz)
           image_download_sha256=$(sha256sum raspios.img.xz | awk '{print $1}')
+          image_asset_name="FilmScannerPiOs-${image_download_sha256}.img.xz"
+          image_url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${RASPIOS_RELEASE_TAG}/${image_asset_name}"
+          echo "IMAGE_ASSET_NAME=$image_asset_name" >> "$GITHUB_ENV"
 
           jq -n \
             --arg name "FilmScannerPiOs" \
@@ -289,7 +291,11 @@ jobs:
               --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
               --repo "$GITHUB_REPOSITORY"
             gh release upload "$RASPIOS_RELEASE_TAG" \
-              raspios.img.xz raspi-imager-manifest.json \
+              "$IMAGE_ASSET_NAME" \
+              --clobber \
+              --repo "$GITHUB_REPOSITORY"
+            gh release upload "$RASPIOS_RELEASE_TAG" \
+              raspi-imager-manifest.json \
               --clobber \
               --repo "$GITHUB_REPOSITORY"
           else
@@ -298,5 +304,5 @@ jobs:
               --notes "Automated FilmScannerPiOs image for Raspberry Pi 4 and 5. FilmScannerPi starts automatically as a systemd service." \
               --latest=false \
               --repo "$GITHUB_REPOSITORY" \
-              raspios.img.xz raspi-imager-manifest.json
+              "$IMAGE_ASSET_NAME" raspi-imager-manifest.json
           fi
