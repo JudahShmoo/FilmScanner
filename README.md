@@ -5,11 +5,11 @@ T-Scan8 is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by
 
 ## Releases
 
-The `publish` branch workflow creates a new release for each run. Each release includes a 64-bit Raspberry Pi OS image with FilmScannerPi and CameraHelper installed, a Raspberry Pi Imager manifest, and the Windows x64 desktop app (`FilmScannerDesktop-win-x64.zip`). FilmScannerPi runs automatically as a systemd service. The newest release is marked as the GitHub Latest release. The image is listed for Raspberry Pi 4 and Raspberry Pi 5.
+To install or update the PC component of FilmScanner on Windows, download and run the installer from the latest release.
 
-To use it in Raspberry Pi Imager, open **App Options > Content Repository**, choose the custom repository option, and enter this manifest URL:
+To setup the Pi component of FilmScanner use the Raspberry Pi Imager, open **App Options > Content Repository**, choose the custom repository option, and enter this manifest URL:
 
 `https://github.com/JudahShmoo/FilmScanner/releases/latest/download/raspi-imager-manifest.json`
 
-Make sure the host name is 'super8' and only enable Wi-Fi if you are not using ethernet.
+After selecting your Pi select `FilmScannerPiOs` and continue setup like normal. Make sure the host name is 'super8' and only enable Wi-Fi if you are not using ethernet.
 
