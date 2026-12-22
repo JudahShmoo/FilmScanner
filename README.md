@@ -7,7 +7,7 @@ T-Scan8 is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by
 Apart from the Arduino script (which this repo doesn't touch), there are 2 components to this software. These are FilmScannerPi and FilmScannerPC. 
 
 ## FilmScannerPC
-To install or update the PC component of FilmScanner on Windows, download and run the installer from the latest release.
+To install or update the PC component of FilmScanner on Windows, download and run the [installer](https://github.com/JudahShmoo/FilmScanner/releases/latest/download/FilmScannerDesktop-Setup-win-x64.exe).
 
 ## FilmScannerPi
 To setup the Pi component of FilmScanner use the Raspberry Pi Imager, open **App Options > Content Repository**, choose the custom repository option, and enter this manifest URL:
