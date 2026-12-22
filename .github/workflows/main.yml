@@ -38,21 +38,22 @@ jobs:
       - name: Extract base image
         run: xz --decompress raspios.img.xz
 
-      - name: Mount root partition
-        id: mount-root
-        uses: jcapona/mount-image-partition-action@v1.0
-        with:
-          imagePath: raspios.img
-          partitionIndex: 2
-          mountPoint: /mnt/pi-root
+      - name: Mount image partitions
+        id: mount-image
+        shell: bash
+        run: |
+          set -Eeuo pipefail
 
-      - name: Mount boot partition
-        id: mount-boot
-        uses: jcapona/mount-image-partition-action@v1.0
-        with:
-          imagePath: raspios.img
-          partitionIndex: 1
-          mountPoint: /mnt/pi-boot
+          loop_device=$(sudo losetup --find --show --partscan raspios.img)
+          echo "loop_device=$loop_device" >> "$GITHUB_OUTPUT"
+          sudo udevadm settle
+
+          test -b "${loop_device}p1"
+          test -b "${loop_device}p2"
+
+          sudo mkdir -p /mnt/pi-boot /mnt/pi-root
+          sudo mount "${loop_device}p1" /mnt/pi-boot
+          sudo mount "${loop_device}p2" /mnt/pi-root
 
       - name: Enable I2C in image
         shell: bash
@@ -204,12 +205,17 @@ jobs:
 
       - name: Unmount root partition
         if: always()
+        env:
+          LOOP_DEVICE: ${{ steps.mount-image.outputs.loop_device }}
         run: |
           for mount_path in /mnt/pi-boot /mnt/pi-root; do
             if mountpoint -q "$mount_path"; then
               sudo umount "$mount_path"
             fi
           done
+          if [ -n "${LOOP_DEVICE:-}" ]; then
+            sudo losetup -d "$LOOP_DEVICE"
+          fi
 
       - name: Compress modified image
         run: xz --threads=0 --fast --keep raspios.img
